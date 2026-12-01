@@ -32,6 +32,6 @@ kop('Inloggen');
     <?php if ($fout): ?><p class="fout" role="alert"><?= e($fout) ?></p><?php endif; ?>
     <button class="knop" type="submit">Inloggen</button>
   </form>
-  <p class="klein">Nog geen account? <a href="/registreren.php">Registreer je hier</a>.</p>
+  <p class="klein"><a href="/wachtwoord-vergeten.php">Wachtwoord vergeten?</a> · Nog geen account? <a href="/registreren.php">Registreer je hier</a>.</p>
 </div>
 <?php voet();

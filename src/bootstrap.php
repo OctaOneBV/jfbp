@@ -25,11 +25,27 @@ $config += [
     'slot_modus'         => getenv('JFBP_SLOT_MODUS') ?: 'simulatie',
     'slot_webhook_url'   => getenv('JFBP_SLOT_WEBHOOK_URL') ?: '',
     'slot_webhook_token' => getenv('JFBP_SLOT_WEBHOOK_TOKEN') ?: '',
+    // E-mail (zie src/mail.php). Zonder smtp_host staat mail uit.
+    'mail_modus'       => getenv('JFBP_MAIL_MODUS') ?: '',
+    'mail_bestand'     => getenv('JFBP_MAIL_BESTAND') ?: '',
+    'mail_van'         => getenv('JFBP_MAIL_VAN') ?: 'noreply@jfbp.nl',
+    'smtp_host'        => getenv('JFBP_SMTP_HOST') ?: '',
+    'smtp_poort'       => (int) (getenv('JFBP_SMTP_POORT') ?: 587),
+    'smtp_beveiliging' => getenv('JFBP_SMTP_BEVEILIGING') ?: 'starttls',
+    'smtp_gebruiker'   => getenv('JFBP_SMTP_GEBRUIKER') ?: '',
+    'smtp_wachtwoord'  => getenv('JFBP_SMTP_WACHTWOORD') ?: '',
+    // Optioneel extra geheim voor resetlinks (lange willekeurige tekst). Werkt ook zonder.
+    'geheim'           => getenv('JFBP_GEHEIM') ?: '',
 ];
+if ($config['mail_modus'] === '') {
+    $config['mail_modus'] = $config['smtp_host'] !== '' ? 'smtp' : 'uit';
+}
 require __DIR__ . '/route.php';
 require __DIR__ . '/fietsen.php';
 require __DIR__ . '/slot.php';
 require __DIR__ . '/beheer.php';
+require __DIR__ . '/mail.php';
+require __DIR__ . '/wachtwoord.php';
 
 const MAX_DAGEN_VOORUIT = 90;   // zo ver vooruit kan er gereserveerd worden
 const MAX_HUURDAGEN = 30;       // langste huurperiode

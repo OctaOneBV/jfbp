@@ -71,6 +71,23 @@ De eerste beheerder maak je op de commandoregel (eerst gewoon registreren op de 
 
     php bin/beheerder.php naam@voorbeeld.nl
 
+## E-mail en wachtwoord vergeten
+
+Op `/wachtwoord-vergeten.php` vraagt een klant of beheerder een resetlink aan (60 minuten geldig, werkt één keer).
+De webserver heeft geen eigen mailserver, dus de site verstuurt via SMTP bij een externe mailprovider.
+Zet daarvoor in `config.local.php` op de server:
+
+    'mail_van'         => 'noreply@jfbp.nl',
+    'smtp_host'        => 'smtp.<provider>',
+    'smtp_poort'       => 587,
+    'smtp_beveiliging' => 'starttls',   // of 'ssl' met poort 465
+    'smtp_gebruiker'   => '...',
+    'smtp_wachtwoord'  => '...',
+    'geheim'           => '<lange willekeurige tekst>',   // optioneel, maakt resetlinks extra sterk
+
+Zonder `smtp_host` staat mail uit en meldt de pagina dat aanvragen per e-mail nog niet kan.
+Zorg dat het afzenderdomein SPF/DKIM heeft bij de provider, anders komt de mail in de spam.
+
 ## Installatie (server)
 
 1. Maak een lege MariaDB-database en -gebruiker aan, en voer `database/schema.sql` uit.

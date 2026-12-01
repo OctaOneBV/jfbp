@@ -34,5 +34,6 @@ beheer_kop('Inloggen', '');
     <?php if ($fout): ?><p class="fout" role="alert"><?= e($fout) ?></p><?php endif; ?>
     <button class="knop" type="submit">Inloggen</button>
   </form>
+  <p class="klein"><a href="/wachtwoord-vergeten.php">Wachtwoord vergeten?</a></p>
 </div>
 <?php beheer_voet();

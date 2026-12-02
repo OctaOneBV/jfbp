@@ -12,8 +12,10 @@ return [
     // 'tegel_url'        => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     // Adres dat in de barcodes op de fietsen komt (pas aan vóór het printen van de labels):
     // 'basis_url'        => 'https://jfbp.nl',
-    // Fietsslot, zie src/slot.php. 'simulatie' opent niets echt; 'webhook' roept de slotdienst aan:
-    // 'slot_modus'         => 'simulatie',
-    // 'slot_webhook_url'   => 'https://…',
-    // 'slot_webhook_token' => 'ZET-HIER-DE-SLEUTEL-VAN-DE-SLOTLEVERANCIER',
+    // GPS-trackers, zie src/gps.php en README. Lange willekeurige sleutel, bijv. uit: openssl rand -hex 32
+    // 'tracker_token'        => 'ZET-HIER-EEN-LANGE-WILLEKEURIGE-SLEUTEL',
+    // 'tracker_stil_minuten' => 60,
+    // E-mail (alarmmeldingen, wachtwoord vergeten), zie README:
+    // 'mail_van' => 'noreply@jfbp.nl', 'smtp_host' => '…', 'smtp_poort' => 587, 'smtp_beveiliging' => 'starttls',
+    // 'smtp_gebruiker' => '…', 'smtp_wachtwoord' => '…',
 ];

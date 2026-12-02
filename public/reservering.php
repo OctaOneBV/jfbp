@@ -49,9 +49,10 @@ kop('Reservering', $heeftKaart ? 'kaart' : '');
   <?php if ($r['opgehaald_op']): ?>
     Opgehaald op <?= e((new DateTimeImmutable($r['opgehaald_op']))->format('d-m-Y \o\m H:i')) ?>.
   <?php else: ?>
-    Op de afhaaldag scan je met je telefoon de barcode op fiets <strong><?= e($r['nummer']) ?></strong>. Het slot gaat dan open.
+    Op de afhaaldag scan je met je telefoon de barcode op fiets <strong><?= e($r['nummer']) ?></strong> en tik je op "Fiets ophalen".
   <?php endif; ?>
-  Het slot kan alleen worden geopend van <?= datum($r['afhaal_datum']) ?> t/m <?= datum($r['terugbreng_datum']) ?>, en alleen met jouw account.
+  Ophalen kan van <?= datum($r['afhaal_datum']) ?> t/m <?= datum($r['terugbreng_datum']) ?>, en alleen met jouw account.
+  Onze fietsen hebben een GPS-tracker; zie de <a href="/privacy.php">privacyverklaring</a>.
 </div>
 
 <?php if ($heeftTocht): ?>

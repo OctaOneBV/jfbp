@@ -22,7 +22,7 @@ beheer_kop('Barcodelabels', 'fietsen', 'labels');
         <strong><?= e($f['nummer']) ?></strong>
         <span>Maat <?= e($f['maat']) ?></span>
         <span class="code"><?= e($f['code']) ?></span>
-        <span class="klein">Scan om het slot te openen</span>
+        <span class="klein">Scan om de fiets op te halen</span>
       </div>
     </div>
   <?php endforeach; ?>

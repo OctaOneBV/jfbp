@@ -21,10 +21,11 @@ $config += [
     'tegel_url'        => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     // Adres van de site zoals het in de barcodes op de fietsen komt te staan.
     'basis_url'        => getenv('JFBP_BASIS_URL') ?: 'https://jfbp.nl',
-    // Fietsslot (zie src/slot.php): 'simulatie' (alleen loggen) of 'webhook'.
-    'slot_modus'         => getenv('JFBP_SLOT_MODUS') ?: 'simulatie',
-    'slot_webhook_url'   => getenv('JFBP_SLOT_WEBHOOK_URL') ?: '',
-    'slot_webhook_token' => getenv('JFBP_SLOT_WEBHOOK_TOKEN') ?: '',
+    // GPS-trackers (zie src/gps.php): geheime sleutel waarmee trackers/het trackerplatform posities insturen.
+    // Leeg = ontvangen staat uit.
+    'tracker_token'        => getenv('JFBP_TRACKER_TOKEN') ?: '',
+    // Na zoveel minuten zonder positie toont het overzicht "geen signaal".
+    'tracker_stil_minuten' => (int) (getenv('JFBP_TRACKER_STIL_MINUTEN') ?: 60),
     // E-mail (zie src/mail.php). Zonder smtp_host staat mail uit.
     'mail_modus'       => getenv('JFBP_MAIL_MODUS') ?: '',
     'mail_bestand'     => getenv('JFBP_MAIL_BESTAND') ?: '',
@@ -42,10 +43,11 @@ if ($config['mail_modus'] === '') {
 }
 require __DIR__ . '/route.php';
 require __DIR__ . '/fietsen.php';
-require __DIR__ . '/slot.php';
 require __DIR__ . '/beheer.php';
 require __DIR__ . '/mail.php';
 require __DIR__ . '/wachtwoord.php';
+require __DIR__ . '/migraties.php';
+require __DIR__ . '/gps.php';
 
 const MAX_DAGEN_VOORUIT = 90;   // zo ver vooruit kan er gereserveerd worden
 const MAX_HUURDAGEN = 30;       // langste huurperiode
@@ -69,7 +71,9 @@ session_set_cookie_params([
     'samesite' => 'Lax',
 ]);
 ini_set('session.use_strict_mode', '1');
-session_start();
+if (!defined('JFBP_GEEN_SESSIE')) {
+    session_start();
+}
 
 // ---------- database ----------
 function db(): PDO
@@ -85,6 +89,8 @@ function db(): PDO
     }
     return $pdo;
 }
+
+migreer();
 
 // ---------- hulpfuncties ----------
 function e(?string $s): string
@@ -288,7 +294,7 @@ function kop(string $titel, string $extra = ''): void
       <?php if ($g): ?>
         <a href="/reserveren.php">Reserveren</a>
         <a href="/account.php">Mijn reserveringen</a>
-        <a href="/scan.php">Fiets openen</a>
+        <a href="/scan.php">Fiets ophalen</a>
         <?php if ($g['rol'] === 'beheerder'): ?><a href="/beheer/">Beheer</a><?php endif; ?>
         <form method="post" action="/uitloggen.php" class="inline"><?= csrf_veld() ?><button class="link">Uitloggen</button></form>
       <?php else: ?>

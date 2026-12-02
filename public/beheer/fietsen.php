@@ -16,6 +16,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (($_POST['actie'] ?? '') === 'onderhoud') {
         db()->prepare('UPDATE fietsen SET actief = 1 - actief WHERE id = ?')->execute([$fietsId]);
         flash('Status van fiets ' . $fiets['nummer'] . ' is aangepast.');
+    } elseif (($_POST['actie'] ?? '') === 'tracker') {
+        $tracker = trim((string) ($_POST['tracker'] ?? ''));
+        if ($tracker !== '' && !preg_match('/^[0-9A-Za-z._:-]{1,64}$/', $tracker)) {
+            flash('Een tracker-ID bestaat uit maximaal 64 letters, cijfers of . _ : -', 'fout');
+        } else {
+            try {
+                db()->prepare('UPDATE fietsen SET tracker_id = ?, pos_lat = NULL, pos_lon = NULL, pos_tijd = NULL, pos_batterij = NULL WHERE id = ?')
+                    ->execute([$tracker !== '' ? $tracker : null, $fietsId]);
+                flash($tracker !== '' ? 'Tracker ' . $tracker . ' is gekoppeld aan fiets ' . $fiets['nummer'] . '.' : 'Tracker van fiets ' . $fiets['nummer'] . ' is ontkoppeld.');
+            } catch (PDOException $ex) {
+                if ((int) ($ex->errorInfo[1] ?? 0) !== 1062) { throw $ex; }
+                flash('Tracker ' . $tracker . ' is al aan een andere fiets gekoppeld.', 'fout');
+            }
+        }
     } elseif (($_POST['actie'] ?? '') === 'verplaatsen') {
         $datum = geldige_datum((string) ($_POST['datum'] ?? ''));
         $naar = (int) ($_POST['naar'] ?? 0);
@@ -40,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $fietsen = fietsen_op_dag($vandaag->format('Y-m-d'));
+$trackers = db()->query('SELECT id, tracker_id FROM fietsen')->fetchAll(PDO::FETCH_KEY_PAIR);
 $volgende = [];
 foreach (db()->query(
     "SELECT r.fiets_id, r.huurder_naam, r.afhaal_datum, r.afhaal_locatie_id, r.id
@@ -60,8 +75,8 @@ $scans = db()->query(
 )->fetchAll();
 
 const RESULTAAT = [
-    'bekeken' => 'Gescand', 'geopend' => 'Slot geopend', 'geen_reservering' => 'Geweigerd: niet gereserveerd',
-    'onbekende_fiets' => 'Onbekende code', 'slot_fout' => 'Slot reageerde niet',
+    'bekeken' => 'Gescand', 'geopend' => 'Opgehaald', 'geen_reservering' => 'Geweigerd: niet gereserveerd',
+    'onbekende_fiets' => 'Onbekende code', 'slot_fout' => 'Fout',
 ];
 
 beheer_kop('Fietsen', 'fietsen');
@@ -73,7 +88,7 @@ beheer_kop('Fietsen', 'fietsen');
 
 <div class="tabel">
   <table>
-    <thead><tr><th>Fiets</th><th>Maat</th><th>Locatie</th><th>Vandaag</th><th>Volgende verhuur</th><th>Verplaatsen</th><th>Status</th></tr></thead>
+    <thead><tr><th>Fiets</th><th>Maat</th><th>Locatie</th><th>Vandaag</th><th>Volgende verhuur</th><th>Verplaatsen</th><th>GPS-tracker</th><th>Status</th></tr></thead>
     <tbody>
     <?php foreach ($fietsen as $f): $v = $f['verhuur']; $n = $volgende[(int) $f['id']] ?? null; ?>
       <tr class="<?= $f['actief'] ? '' : 'onderhoud' ?>">
@@ -90,6 +105,13 @@ beheer_kop('Fietsen', 'fietsen');
               <?php foreach ($locNaam as $id => $naam): ?><option value="<?= (int) $id ?>"><?= e($naam) ?></option><?php endforeach; ?>
             </select>
             <button class="link">Verplaats</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" class="verplaats"><?= csrf_veld() ?>
+            <input type="hidden" name="fiets" value="<?= (int) $f['id'] ?>"><input type="hidden" name="actie" value="tracker">
+            <input name="tracker" value="<?= e($trackers[$f['id']] ?? '') ?>" maxlength="64" placeholder="IMEI / ID" aria-label="Tracker-ID fiets <?= e($f['nummer']) ?>">
+            <button class="link">Opslaan</button>
           </form>
         </td>
         <td>

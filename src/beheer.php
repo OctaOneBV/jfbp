@@ -4,11 +4,11 @@ declare(strict_types=1);
 // Opmaak van het beheerportaal (/beheer/).
 
 const BEHEER_MENU = [
+    'live'           => ['/beheer/live.php', 'Live'],
     'tijdbalk'       => ['/beheer/', 'Tijdbalk'],
     'beschikbaarheid'=> ['/beheer/beschikbaarheid.php', 'Beschikbaarheid'],
     'huurders'       => ['/beheer/huurders.php', 'Huurders'],
     'statistiek'     => ['/beheer/statistiek.php', 'Statistiek'],
-    'sloten'         => ['/beheer/sloten.php', 'Sloten'],
     'fietsen'        => ['/beheer/fietsen.php', 'Fietsen'],
     'beheerders'     => ['/beheer/beheerders.php', 'Beheerders'],
 ];
@@ -31,6 +31,10 @@ function beheer_kop(string $titel, string $actief, string $extra = ''): void
 <?php if ($extra === 'labels'): ?>
 <script src="/assets/qrcode/qrcode.min.js" defer></script>
 <script src="/assets/labels.js" defer></script>
+<?php elseif ($extra === 'live'): ?>
+<link rel="stylesheet" href="/assets/leaflet/leaflet.css">
+<script src="/assets/leaflet/leaflet.js" defer></script>
+<script src="/assets/live.js" defer></script>
 <?php endif; ?>
 </head>
 <body class="beheer">
@@ -49,6 +53,12 @@ function beheer_kop(string $titel, string $actief, string $extra = ''): void
     <?php endif; ?>
   </div>
 </header>
+<?php if ($g && $g['rol'] === 'beheerder' && ($n = aantal_open_alarmen()) > 0): ?>
+  <div class="alarmbalk" role="alert"><div class="wrap breed">
+    <strong>Alarm:</strong> <?= $n ?> fiets<?= $n === 1 ? '' : 'en' ?> verplaatst zonder verhuur.
+    <?php if ($actief !== 'live'): ?><a href="/beheer/live.php">Bekijk in Live</a><?php endif; ?>
+  </div></div>
+<?php endif; ?>
 <main class="wrap breed inhoud">
 <?php
     if ($f = flash()) {

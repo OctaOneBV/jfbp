@@ -124,7 +124,7 @@ beheer_kop('Tijdbalk', 'tijdbalk');
 </div>
 <p class="legenda klein">
   <span class="tb-voorbeeld"></span> gereserveerd
-  <span class="tb-voorbeeld opgehaald"></span> opgehaald (slot geopend)
+  <span class="tb-voorbeeld opgehaald"></span> opgehaald (barcode gescand)
   · Locatie onder het fietsnummer = waar de fiets op maandag staat of vertrekt. Klik op een blok voor de details.
 </p>
 

@@ -2,8 +2,9 @@
 
 PHP-website waarop klanten een account aanmaken, inloggen en een fiets huren:
 naam van de huurder, afhaalplaats en -datum, terugbrengplaats en -datum, maat M, L of XL,
-en optioneel een fietstocht met route op de kaart. Het slot op de fiets gaat open door met de
-telefoon de barcode (QR) op de fiets te scannen, maar alleen als die fiets op dat moment voor die klant gereserveerd is.
+en optioneel een fietstocht met route op de kaart. Bij het ophalen scant de huurder de barcode (QR) op de fiets.
+Elke fiets heeft een GPS-tracker: het beheerportaal toont live welke fiets vrij, verhuurd of verplaatst is,
+en geeft een alarm (rood + e-mail) als een niet-verhuurde fiets van zijn vestiging verdwijnt.
 
 - PHP 8.2+ met `pdo_mysql` en `curl`, MariaDB 10.5+/MySQL 8. Geen frameworks of Composer-packages.
 - Webroot: `public/`. Code buiten de webroot: `src/`, `database/`, config.
@@ -18,12 +19,17 @@ telefoon de barcode (QR) op de fiets te scannen, maar alleen als die fiets op da
 | `public/reserveren.php` | Huurder, afhalen, terugbrengen, maat, fietstocht; tabel met beschikbaarheid komende 14 dagen |
 | `public/account.php` | Overzicht van eigen reserveringen |
 | `public/reservering.php` | Details van één reservering: toegewezen fietsnummer, route op de kaart en fietstijd |
-| `public/scan.php` | Pagina achter de barcode: controleert de reservering en opent het slot |
+| `public/scan.php` | Pagina achter de barcode: controleert de reservering en registreert het ophalen |
+| `public/api/positie.php` | Ontvangt GPS-posities van de trackers (zie *GPS-trackers*) |
 | `public/beheer/` | Beheerportaal met eigen inlog (zie *Beheerportaal*) |
 | `bin/beheerder.php` | Commandoregel: account beheerder maken |
+| `bin/wachtwoord.php` | Commandoregel: wachtwoord resetten of account aanmaken (vraagt het wachtwoord verborgen) |
+| `bin/simulator.php` | GPS-simulator voor testen (niet op de live site gebruiken) |
 | `src/fietsen.php` | Locatie per fiets, beschikbaarheid, toewijzen van een vrije fiets, scanlog |
 | `src/beheer.php` | Opmaak en menu van het beheerportaal |
-| `src/slot.php` | Koppeling met het fietsslot (nu: simulatie of algemene webhook) |
+| `src/gps.php` | Posities verwerken, alarmen, status per fiets |
+| `src/migraties.php` | Databasewijzigingen; worden automatisch uitgevoerd na een nieuwe versie |
+| `src/mail.php` / `src/wachtwoord.php` | E-mail via SMTP, wachtwoord vergeten |
 | `src/route.php` | Nominatim (plaatsnamen) en BRouter (fietsroute); fietstijd bij 15 km/u |
 | `src/bootstrap.php` | Config, database, sessie, CSRF, rollen, opmaak. Constanten `MAX_HUURDAGEN`, `GEMIDDELDE_SNELHEID_KMH` |
 | `database/schema.sql` | Tabellen, maten, 30 fietsen met willekeurige barcodes, 4 locaties |
@@ -42,16 +48,37 @@ telefoon de barcode (QR) op de fiets te scannen, maar alleen als die fiets op da
 - Een fiets wordt alleen toegewezen als hij op de afhaaldag op de afhaallocatie staat, en als een latere reservering
   van die fiets daarna nog aansluit. Een verplaatsing die een latere reservering zou breken, wordt geweigerd.
 
-### Barcode en slot
+### Barcode en ophalen
 
 - De QR-code op de fiets bevat `<basis_url>/scan.php?c=<code>`. Scannen met de gewone camera van de
   telefoon opent die pagina; niet ingelogd → eerst inloggen, daarna terug naar de fiets.
-- Het slot gaat alleen open (POST met CSRF-token) als de ingelogde klant een reservering heeft voor
-  **deze** fiets die **vandaag** loopt. Elke scan komt in de tabel `scans`, ook geweigerde.
-- **Het fysieke slot is nog niet gekoppeld.** `src/slot.php` staat standaard op `simulatie`.
-  Zodra bekend is welk (smart)slot er op de fietsen komt, wordt de functie `slot_openen()`
-  aangepast op de API van die leverancier. De meegeleverde `webhook`-stand is een algemeen voorbeeld.
+- Met "Fiets ophalen" legt de huurder vast dat hij de fiets heeft meegenomen (`reserveringen.opgehaald_op`).
+  Dat kan alleen als de ingelogde klant een reservering heeft voor **deze** fiets die **vandaag** loopt.
+  Elke scan komt in de tabel `scans`, ook geweigerde.
+- Er is geen slotkoppeling meer (de pagina Sloten en `src/slot.php` zijn verwijderd). De oude tabel
+  `slotvrijgaven` mag op een bestaande installatie blijven staan of met de hand worden verwijderd.
 - Labels printen: beheerportaal → Fietsen → Barcodelabels printen. Zet eerst `basis_url` goed.
+
+### GPS-trackers
+
+- **Koppelen:** beheerportaal → Fietsen → kolom *GPS-tracker*: vul per fiets het ID van de tracker in (meestal het IMEI-nummer).
+- **Vestigingen:** beheerportaal → Live → *Vestigingen bewaken*: vul per vestiging de coördinaten en de straal
+  (standaard 150 m) in. Een vestiging zonder coördinaten wordt niet bewaakt.
+- **Posities insturen:** de tracker of het trackerplatform stuurt posities naar `<basis_url>/api/positie.php`,
+  beveiligd met `tracker_token` uit de config (header `Authorization: Bearer …` of parameter `token=`).
+  Ondersteund: JSON (`{"tracker":"…","lat":…,"lon":…,"tijd":"…","snelheid":…,"batterij":…}`, ook als lijst)
+  en het OsmAnd-protocol (`?id=…&lat=…&lon=…&timestamp=…&speed=…&batt=…`) dat veel trackers en Traccar kennen.
+  Zonder `tracker_token` staat ontvangen uit.
+- **Alarm:** een fiets die vandaag niet verhuurd is en geen verplaatsing (transport) heeft, moet binnen de straal
+  van zijn vestiging staan. Daarbuiten: rood in *Live*, een rode balk bovenaan elke beheerpagina en een e-mail aan
+  alle beheerders (als SMTP is ingesteld). Het alarm blijft staan tot een beheerder het afhandelt.
+- **Kleuren in Live:** rood = alarm, groen = vrij voor verhuur, blauw = verhuurd (onderweg of nog op te halen),
+  paars = transport, grijs = onderhoud of geen tracker. Gestreept = al langer dan `tracker_stil_minuten` geen positie.
+- **Privacy:** tijdens de huurperiode is de positie van de fiets ook die van de huurder. Verhuurde fietsen staan daarom
+  niet op de kaart; posities worden na 90 dagen verwijderd. Laat de privacyverklaring (tekst staat klaar, met
+  `[Laten controleren]`) en de grondslag/DPIA controleren vóór de trackers in gebruik gaan.
+- **Testen zonder trackers:** `php bin/simulator.php --koppel` (testtrackers + stadscentra als coördinaten),
+  daarna `php bin/simulator.php --diefstal=M-03`. Alleen lokaal of op een testomgeving.
 
 ### Beheerportaal
 
@@ -59,12 +86,12 @@ Inloggen op `/beheer/` (alleen accounts met de rol *beheerder*; klanten krijgen 
 
 | Pagina | Wat je ziet |
 |---|---|
+| **Live** | Alle fietsen per vestiging in kleur (rood alarm, groen vrij, blauw verhuurd), open alarmen afhandelen, kaart, vestigingen bewaken |
 | **Tijdbalk** | Week (ma–zo) met per fiets de verhuurblokken, filter op maat; daaronder vrije fietsen per locatie per dag |
 | **Beschikbaarheid** | Elke willekeurige dag: vrije fietsen per locatie en maat, ophalen/terugbrengen, welke fietsnummers er staan |
 | **Huurders** | Zoeken op periode, naam/e-mail/fiets, locatie en maat; details per reservering met scans; export naar CSV (Excel) |
 | **Statistiek** | Bezetting per week of maand (gerealiseerd en gepland), per weekdag, per locatie en maat, drukste dagen |
-| **Sloten** | Alle fietsen (horizontaal) × vestigingen (verticaal). Rood = dicht; klik = vrijgeven (groen) met een eenmalige openingscode (24 uur geldig), die je daarna per fiets of allemaal tegelijk naar het slot verzendt. Daarna weer rood |
-| **Fietsen** | Status vandaag, onderhoud aan/uit, fietsen verplaatsen, laatste verplaatsingen en scans, QR-labels |
+| **Fietsen** | Status vandaag, onderhoud aan/uit, fietsen verplaatsen, GPS-tracker koppelen, laatste verplaatsingen en scans, QR-labels |
 | **Beheerders** | Nieuw beheerdersaccount aanmaken, een bestaand account beheerder maken, beheerrechten intrekken (niet je eigen) |
 
 De eerste beheerder maak je op de commandoregel (eerst gewoon registreren op de website). Daarna kan een beheerder andere beheerders aanmaken via de pagina Beheerders.

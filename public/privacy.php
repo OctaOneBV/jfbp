@@ -15,7 +15,8 @@ kop('Privacyverklaring');
     <li>Naam, e-mailadres en (optioneel) telefoonnummer, om je account en reserveringen te beheren.</li>
     <li>Je wachtwoord, uitsluitend versleuteld (gehasht) opgeslagen.</li>
     <li>Je reserveringen: naam van de huurder, fiets, afhaal- en terugbrengplaats en -datum.</li>
-    <li>Scans van de barcode op een fiets: welke fiets, wanneer, door welk account, het resultaat (slot geopend of niet) en het IP-adres. Dit gebruiken we om het slot alleen voor de juiste huurder te openen en om misbruik te kunnen onderzoeken. [Bewaartermijn scans invullen.]</li>
+    <li>Scans van de barcode op een fiets: welke fiets, wanneer, door welk account, het resultaat (opgehaald of niet) en het IP-adres. Dit gebruiken we om vast te leggen wie welke fiets heeft opgehaald en om misbruik te kunnen onderzoeken. [Bewaartermijn scans invullen.]</li>
+    <li>GPS-posities van de fiets: elke fiets heeft een tracker die de positie doorgeeft, ook tijdens je huurperiode. We gebruiken dit om diefstal te signaleren en een vermiste fiets terug te vinden. Tijdens je huurperiode bekijken we de positie alleen bij een vermoeden van diefstal of als de fiets niet wordt teruggebracht. Posities bewaren we maximaal 90 dagen. [Laten controleren: grondslag en eventuele DPIA.]</li>
     <li>Optioneel: de vertrek- en aankomstplaats van je fietstocht.</li>
     <li>Het IP-adres bij mislukte inlogpogingen, maximaal 24 uur, om misbruik te voorkomen.</li>
   </ul>

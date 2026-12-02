@@ -166,36 +166,41 @@ body.beheer{font-size:14px;line-height:1.45}
 .beheer .chips{gap:4px}
 .beheer .balkje{width:90px;height:8px}
 
-/* ---------- sloten: fietsen x vestigingen ---------- */
-.slotmatrix-scroll{overflow-x:auto;border:1px solid var(--rand);border-radius:6px;margin-bottom:8px}
-.beheer table.slotmatrix{border-collapse:separate;border-spacing:0;width:100%;min-width:1060px}
-.slotmatrix th,.slotmatrix td{padding:0;border-bottom:1px solid var(--rand);text-align:center}
-.slotmatrix thead th{background:var(--navy);color:var(--wit);font-size:10.5px;padding:3px 0;letter-spacing:0}
-.slotmatrix th.sl-maat{font-size:11px;padding:4px 0;border-left:2px solid var(--wit)}
-.slotmatrix th.sl-maat:first-of-type{border-left:0}
-.slotmatrix th.sl-hoek{text-align:left;padding:4px 10px;vertical-align:bottom}
-.slotmatrix th.sl-fiets{writing-mode:vertical-rl;transform:rotate(180deg);height:44px;padding:4px 0;font-weight:600}
-.slotmatrix th.sl-loc{text-align:left;padding:0 10px;font-size:13px;color:var(--navy);background:var(--licht);white-space:nowrap;position:sticky;left:0;z-index:1;text-transform:none}
-.slotmatrix .groepstart{border-left:2px solid var(--navy)!important}
-.slotmatrix thead .groepstart{border-left-color:var(--wit)!important}
-.sl-cel{height:38px;min-width:32px}
-.sl-cel form{margin:0;height:100%}
-.sl-cel.leeg{background:var(--wit)}
-.sl-cel.weg{background:#eef1f5;color:var(--grijs);font-size:13px}
-.sl-knop{display:block;width:calc(100% - 4px);height:32px;margin:2px;border:0;border-radius:4px;cursor:pointer;font:inherit;font-weight:700;font-size:15px;color:var(--wit);transition:filter .2s}
-.sl-knop.dicht{background:#c62828}
-.sl-knop.open{background:#2e7d32}
-.sl-knop.onderhoud{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.35) 5px 7px)}
-.sl-knop:hover{filter:brightness(1.15)}
-.sl-knop:focus-visible{outline:3px solid var(--blauw);outline-offset:1px}
-.sl-voorbeeld{display:inline-block;width:16px;height:14px;border-radius:3px;margin-left:8px;vertical-align:middle}
-.sl-voorbeeld.dicht{background:#c62828}.sl-voorbeeld.open{background:#2e7d32}.sl-voorbeeld.weg{background:#eef1f5;border:1px solid var(--rand)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.acties{white-space:nowrap}
-.acties form{margin-right:8px}
-
 /* ---------- beheerders ---------- */
 .beheer table.smal{min-width:0}
 .beheer-form{max-width:380px;background:var(--licht);padding:12px 14px;border-radius:6px;margin-bottom:8px}
 .beheer .beheer-form label{margin-bottom:8px;font-size:13px}
 .beheer .beheer-form input{padding:6px 10px;margin-top:3px}
+
+/* ---------- live: GPS-overzicht ---------- */
+.alarmbalk{background:#b3261e;color:#fff;font-size:13px;padding:6px 0}
+.alarmbalk a{color:#fff;text-decoration:underline;margin-left:8px}
+.alarmen h2{color:#b3261e}
+.alarmen h2::after{background:#b3261e}
+.afhandelen{display:flex;gap:6px;align-items:center;margin:0}
+.beheer .afhandelen input{margin:0;padding:4px 8px;min-width:200px}
+.vl-tellers{list-style:none;padding:0;margin:4px 0 12px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+.vl-tellers li{display:flex;align-items:center;gap:6px}
+.vl-stip{width:12px;height:12px;border-radius:3px;display:inline-block;background:var(--kl)}
+.vl-raster{display:grid;gap:10px}
+.vl-groep h3{margin:0 0 4px}
+.vl-groep h3 small{font-weight:600;text-transform:none;letter-spacing:0}
+.vl-groep .let-op{color:#9a5b00}
+.vl-tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.vl-tegel{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-radius:6px;background:var(--kl);color:#fff!important;
+  text-decoration:none!important;line-height:1.25;border:2px solid transparent}
+.vl-tegel strong{font-size:14px;letter-spacing:.03em}
+.vl-tegel span{font-size:11.5px;font-weight:600}
+.vl-tegel small{font-size:10.5px!important;color:inherit!important;opacity:.9}
+.vl-tegel:hover,.vl-tegel:focus{border-color:var(--navy);outline:none}
+.vl-tegel.stil{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px)}
+.vl-alarm{--kl:#b3261e}
+.vl-vrij{--kl:#1d7a46}
+.vl-verhuurd{--kl:#0a7fb0}
+.vl-transport{--kl:#6b4fa0}
+.vl-onderhoud,.vl-geen_tracker{--kl:#767676}
+.vl-tegel.vl-alarm{animation:knipper 1.2s ease-in-out infinite alternate}
+@keyframes knipper{from{box-shadow:0 0 0 0 rgba(179,38,30,.6)}to{box-shadow:0 0 0 4px rgba(179,38,30,0)}}
+@media (prefers-reduced-motion:reduce){.vl-tegel.vl-alarm{animation:none}}
+.vloot-kaart{height:420px;border-radius:6px;border:1px solid var(--rand);margin-bottom:8px}
+.beheer table.smal input{margin:0;padding:3px 6px;width:auto}

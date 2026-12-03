@@ -204,3 +204,12 @@ body.beheer{font-size:14px;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.vl-tegel.vl-alarm{animation:none}}
 .vloot-kaart{height:420px;border-radius:6px;border:1px solid var(--rand);margin-bottom:8px}
 .beheer table.smal input{margin:0;padding:3px 6px;width:auto}
+/* Popup op de livekaart */
+.fiets-popup{font-size:13px;line-height:1.4}
+.fiets-popup .popup-kop{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.fiets-popup .popup-fiets{flex:none}
+.fiets-popup .popup-status{font-size:12px;font-weight:600}
+.fiets-popup .popup-regel{display:flex;gap:8px}
+.fiets-popup .popup-label{color:#5a6472;min-width:70px}
+.fiets-popup .popup-sub{margin-top:8px;padding-top:6px;border-top:1px solid #e3e6ea;font-weight:600}
+.fiets-popup .popup-link{display:inline-block;margin-top:6px}

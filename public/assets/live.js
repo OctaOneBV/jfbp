@@ -2,11 +2,11 @@
 // Gegevens staan als JSON in <script type="application/json" id="vlootdata"> (geen inline JavaScript, CSP).
 document.addEventListener('DOMContentLoaded', function () {
   // Elke 30 seconden verversen, behalve als iemand iets aan het invullen is.
-  var bezig = false;
+  var bezig = false, popupOpen = false;
   document.addEventListener('input', function () { bezig = true; });
   setInterval(function () {
     var actief = document.activeElement;
-    if (bezig || (actief && /^(INPUT|TEXTAREA|SELECT)$/.test(actief.tagName))) return;
+    if (bezig || popupOpen || (actief && /^(INPUT|TEXTAREA|SELECT)$/.test(actief.tagName))) return;
     window.location.reload();
   }, 30000);
 
@@ -23,10 +23,71 @@ document.addEventListener('DOMContentLoaded', function () {
   }).addTo(kaart);
 
   var kleur = {
-    alarm: '#b3261e', vrij: '#1d7a46', verhuurd: '#00afef', transport: '#6b4fa0',
-    onderhoud: '#888888', geen_tracker: '#888888'
+    alarm: '#b3261e', vrij: '#1d7a46', verhuurd: '#0a7fb0', transport: '#6b4fa0',
+    onderhoud: '#767676', geen_tracker: '#767676'
   };
   function tekst(t) { var s = document.createElement('span'); s.textContent = t; return s; }
+  function el_(tag, cls, t) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (t != null) e.textContent = t;
+    return e;
+  }
+  // Klein fietssymbool (SVG via DOM, dus geen inline code nodig).
+  function fietsIcoon(kleurCode) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '28');
+    svg.setAttribute('height', '28');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'popup-fiets');
+    [['circle', { cx: 5.5, cy: 16.5, r: 3.5 }], ['circle', { cx: 18.5, cy: 16.5, r: 3.5 }],
+     ['path', { d: 'M5.5 16.5 9.5 8h6l3 8.5M9.5 8l3 8.5h-7M12 5.5h3M15.5 8l-1-2.5' }]].forEach(function (d) {
+      var n = document.createElementNS(ns, d[0]);
+      Object.keys(d[1]).forEach(function (k) { n.setAttribute(k, d[1][k]); });
+      n.setAttribute('fill', 'none');
+      n.setAttribute('stroke', kleurCode);
+      n.setAttribute('stroke-width', '1.8');
+      n.setAttribute('stroke-linecap', 'round');
+      n.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(n);
+    });
+    return svg;
+  }
+  function regel(doel, label, waarde) {
+    if (waarde == null || waarde === '') return;
+    var r = el_('div', 'popup-regel');
+    r.appendChild(el_('span', 'popup-label', label));
+    r.appendChild(el_('span', null, String(waarde)));
+    doel.appendChild(r);
+  }
+  function popup(f) {
+    var k = kleur[f.status] || '#767676';
+    var box = el_('div', 'fiets-popup');
+    var kop = el_('div', 'popup-kop');
+    kop.appendChild(fietsIcoon(k));
+    var titel = el_('div');
+    titel.appendChild(el_('strong', null, 'Fiets ' + f.nummer));
+    titel.appendChild(el_('div', 'popup-status', f.tekst));
+    titel.lastChild.style.color = k;
+    kop.appendChild(titel);
+    box.appendChild(kop);
+    regel(box, 'Maat', f.maat);
+    regel(box, 'Positie', f.gezien);
+    regel(box, 'Afstand', f.afstand);
+    regel(box, 'Batterij', f.batterij != null ? f.batterij + '%' : null);
+    if (f.huur) {
+      box.appendChild(el_('div', 'popup-sub', 'Huurder'));
+      regel(box, 'Naam', f.huur.naam);
+      regel(box, 'Periode', f.huur.periode);
+      regel(box, 'Terug naar', f.huur.terug);
+      var a = el_('a', 'popup-link', 'Reservering bekijken');
+      a.href = f.huur.link;
+      box.appendChild(a);
+    }
+    return box;
+  }
 
   var punten = [];
   data.vestigingen.forEach(function (v) {
@@ -40,7 +101,9 @@ document.addEventListener('DOMContentLoaded', function () {
     L.circleMarker([f.lat, f.lon], {
       radius: f.status === 'alarm' ? 9 : 7, color: '#ffffff', weight: 2,
       fillColor: kleur[f.status] || '#888888', fillOpacity: 1
-    }).addTo(kaart).bindTooltip(tekst(f.nummer + ': ' + f.tekst));
+    }).addTo(kaart)
+      .bindTooltip(tekst(f.nummer + ': ' + f.tekst))
+      .bindPopup(popup(f), { minWidth: 200, maxWidth: 260 });
     punten.push([f.lat, f.lon]);
   });
 
@@ -49,5 +112,7 @@ document.addEventListener('DOMContentLoaded', function () {
   } else {
     kaart.setView([52.1, 5.3], 7); // Nederland
   }
+  kaart.on('popupopen', function () { popupOpen = true; });
+  kaart.on('popupclose', function () { popupOpen = false; });
   kaart.once('click', function () { kaart.scrollWheelZoom.enable(); });
 });

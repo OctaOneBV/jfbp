@@ -76,10 +76,19 @@ function kaartlink(float|string $lat, float|string $lon): string
 $kaartData = [
     'vestigingen' => array_values(array_map(fn ($l) => ['naam' => $l['naam'], 'lat' => (float) $l['lat'], 'lon' => (float) $l['lon'], 'straal' => (int) $l['straal_m']],
         array_filter($locs, fn ($l) => $l['lat'] !== null))),
-    'fietsen' => array_values(array_map(fn ($f) => ['nummer' => $f['nummer'], 'lat' => (float) $f['pos_lat'], 'lon' => (float) $f['pos_lon'],
-        'status' => $f['status'], 'tekst' => $f['status_tekst'] . ' · ' . geleden($f['pos_tijd'])],
-        // Privacy: de positie van een verhuurde fiets (dus van de huurder) tonen we niet op de kaart.
-        array_filter($vloot, fn ($f) => $f['pos_lat'] !== null && $f['status'] !== 'verhuurd'))),
+    'fietsen' => array_values(array_map(fn ($f) => [
+        'nummer' => $f['nummer'], 'maat' => $f['maat'], 'lat' => (float) $f['pos_lat'], 'lon' => (float) $f['pos_lon'],
+        'status' => $f['status'], 'tekst' => $f['status_tekst'], 'gezien' => geleden($f['pos_tijd']),
+        'batterij' => $f['pos_batterij'] !== null ? (int) $f['pos_batterij'] : null,
+        'afstand' => $f['afstand'] !== null && !$f['verhuur'] ? afstand_tekst($f['afstand']) . ' van de vestiging' : null,
+        // Huurder: alleen wat nodig is om de fiets te kunnen plaatsen; de rest staat op de huurderspagina.
+        'huur' => $f['verhuur'] ? [
+            'naam' => $f['verhuur']['huurder_naam'],
+            'periode' => datum($f['verhuur']['afhaal_datum']) . ' t/m ' . datum($f['verhuur']['terugbreng_datum']),
+            'terug' => $locs[(int) $f['verhuur']['terugbreng_locatie_id']]['naam'] ?? '',
+            'link' => '/beheer/huurders.php?id=' . (int) $f['verhuur']['id'],
+        ] : null,
+    ], array_filter($vloot, fn ($f) => $f['pos_lat'] !== null))),
 ];
 
 const STATUS_LABEL = [
@@ -164,7 +173,7 @@ beheer_kop('Live', 'live', 'live');
 </div>
 
 <h2>Kaart</h2>
-<p class="klein">Verhuurde fietsen staan niet op de kaart, om de privacy van de huurder te beschermen.</p>
+<p class="klein">Klik op een stip voor de gegevens van de fiets en, bij verhuur, de huurder. Kaart: OpenStreetMap.</p>
 <div id="vloot-kaart" class="vloot-kaart" data-tegels="<?= e($config['tegel_url']) ?>" role="img" aria-label="Kaart met de laatst bekende positie van de fietsen"></div>
 <script type="application/json" id="vlootdata"><?= json_encode($kaartData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 <?php if (!$kaartData['fietsen']): ?><p class="klein">Nog geen posities ontvangen.</p><?php endif; ?>

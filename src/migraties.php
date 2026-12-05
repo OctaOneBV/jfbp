@@ -57,6 +57,13 @@ const MIGRATIES = [
            INDEX idx_alarm_status (status, fiets_id)
          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
     ],
+    2 => [
+        // Demodata (beheer → Demodata) herkenbaar maken, zodat die in één keer weer te verwijderen is.
+        'ALTER TABLE gebruikers    ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
+        'ALTER TABLE reserveringen ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
+        'ALTER TABLE alarmen       ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
+        'ALTER TABLE posities      ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
+    ],
 ];
 
 /** Voert openstaande migraties uit. Fouten worden gelogd; de site blijft dan op de oude versie draaien. */

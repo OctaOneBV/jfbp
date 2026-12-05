@@ -12,6 +12,7 @@ const BEHEER_MENU = [
     'fietsen'        => ['/beheer/fietsen.php', 'Fietsen'],
     'vestigingen'    => ['/beheer/vestigingen.php', 'Vestigingen'],
     'beheerders'     => ['/beheer/beheerders.php', 'Beheerders'],
+    'demodata'       => ['/beheer/demodata.php', 'Demodata'],
 ];
 
 function beheer_kop(string $titel, string $actief, string $extra = ''): void

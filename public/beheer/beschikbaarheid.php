@@ -53,28 +53,35 @@ beheer_kop('Beschikbaarheid', 'beschikbaarheid');
 
 <div class="tabel">
   <table>
-    <thead><tr><th>Locatie</th><?php foreach ($maten as $m): ?><th>Maat <?= e($m['maat']) ?></th><?php endforeach; ?><th>Totaal vrij</th><th>Ophalen</th><th>Terugbrengen</th><th>Onderhoud</th></tr></thead>
+    <thead><tr><th>Locatie</th><?php foreach ($maten as $m): ?><th>Maat <?= e($m['maat']) ?></th><?php endforeach; ?><th class="k-vrij">Totaal vrij</th><th class="k-ophalen">Ophalen</th><th class="k-terug">Terugbrengen</th><th class="k-onderhoud">Onderhoud</th></tr></thead>
     <tbody>
     <?php $totaal = array_fill_keys(array_column($maten, 'maat'), 0);
+    $som = ['ophalen' => 0, 'terug' => 0, 'onderhoud' => 0];
+    // Getal als gekleurd label (0 blijft neutraal): geel = vrij, groen = ophalen, oranje = terugbrengen, rood = onderhoud.
+    $tel = fn (int $n, string $soort) => $n ? '<span class="tel k-' . $soort . '">' . $n . '</span>' : '<span class="tel nul">0</span>';
     foreach ($perLocatie as $p):
-        foreach ($p['vrij'] as $maat => $n) { $totaal[$maat] += $n; } ?>
+        foreach ($p['vrij'] as $maat => $n) { $totaal[$maat] += $n; }
+        $som['ophalen'] += $p['ophalen']; $som['terug'] += $p['terug']; $som['onderhoud'] += count($p['onderhoud']); ?>
       <tr>
         <td><strong><?= e($p['naam']) ?></strong></td>
         <?php foreach ($p['vrij'] as $n): ?><td class="<?= $n === 0 ? 'nul' : '' ?>"><?= $n ?></td><?php endforeach; ?>
-        <td><strong><?= array_sum($p['vrij']) ?></strong></td>
-        <td><?= $p['ophalen'] ?></td>
-        <td><?= $p['terug'] ?></td>
-        <td><?= count($p['onderhoud']) ?></td>
+        <td><?= $tel(array_sum($p['vrij']), 'vrij') ?></td>
+        <td><?= $tel($p['ophalen'], 'ophalen') ?></td>
+        <td><?= $tel($p['terug'], 'terug') ?></td>
+        <td><?= $tel(count($p['onderhoud']), 'onderhoud') ?></td>
       </tr>
     <?php endforeach; ?>
       <tr class="totaal">
         <td>Totaal</td>
         <?php foreach ($totaal as $n): ?><td><?= $n ?></td><?php endforeach; ?>
-        <td><?= array_sum($totaal) ?></td><td></td><td></td><td></td>
+        <td><?= $tel(array_sum($totaal), 'vrij') ?></td><td><?= $tel($som['ophalen'], 'ophalen') ?></td>
+        <td><?= $tel($som['terug'], 'terug') ?></td><td><?= $tel($som['onderhoud'], 'onderhoud') ?></td>
       </tr>
     </tbody>
   </table>
 </div>
+<p class="legenda klein"><span class="tel k-vrij">vrij</span> <span class="tel k-ophalen">ophalen</span>
+  <span class="tel k-terug">terugbrengen</span> <span class="tel k-onderhoud">in onderhoud</span></p>
 <p class="klein">"Ophalen" en "Terugbrengen" zijn de reserveringen die op deze dag op die locatie beginnen of eindigen.
   Een fiets die vandaag wordt teruggebracht, is vanaf morgen weer beschikbaar.</p>
 

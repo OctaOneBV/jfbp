@@ -4,6 +4,14 @@ require __DIR__ . '/../../src/bootstrap.php';
 $beheerder = beheerder_vereist();
 $locNaam = array_column(locaties(), 'naam', 'id');
 $filter = fietsfilter();
+// Status vandaag, in dezelfde kleuren als Beschikbaarheid: geel = vrij, groen = ophalen/verhuurd,
+// oranje = terugbrengen, rood = onderhoud.
+const FIETS_STATUS = [
+    'vrij' => ['Vrij', 'vrij'], 'ophalen' => ['Ophalen vandaag', 'ophalen'], 'verhuurd' => ['Verhuurd', 'verhuurd'],
+    'terug' => ['Terugbrengen vandaag', 'terug'], 'onderhoud' => ['Onderhoud', 'onderhoud'],
+];
+$statusFilter = isset(FIETS_STATUS[$_GET['status'] ?? '']) ? $_GET['status'] : '';
+$extra = $statusFilter ? ['status' => $statusFilter] : [];
 $vandaag = new DateTimeImmutable('today');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -51,12 +59,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
-    redirect('/beheer/fietsen.php' . fietsfilter_query($filter));
+    redirect('/beheer/fietsen.php' . fietsfilter_query($filter, $extra));
 }
 
 $fietsenAlle = fietsen_op_dag($vandaag->format('Y-m-d'));
 $trackers = db()->query('SELECT id, tracker_id FROM fietsen')->fetchAll(PDO::FETCH_KEY_PAIR);
+function fiets_status_vandaag(array $f): string
+{
+    $v = $f['verhuur'];
+    return match (true) {
+        !$v && !$f['actief'] => 'onderhoud',
+        !$v => 'vrij',
+        $v['terugbreng_datum'] === date('Y-m-d') => 'terug',
+        $v['afhaal_datum'] === date('Y-m-d') => 'ophalen',
+        default => 'verhuurd',
+    };
+}
 $fietsen = array_filter($fietsenAlle, fn ($f) => fietsfilter_past($filter, $f, $trackers[$f['id']] ?? null));
+$telling = array_fill_keys(array_keys(FIETS_STATUS), 0);
+foreach ($fietsen as $f) { $telling[fiets_status_vandaag($f)]++; }
+if ($statusFilter) {
+    $fietsen = array_filter($fietsen, fn ($f) => fiets_status_vandaag($f) === $statusFilter);
+}
 $volgende = [];
 foreach (db()->query(
     "SELECT r.fiets_id, r.huurder_naam, r.afhaal_datum, r.afhaal_locatie_id, r.id
@@ -90,22 +114,31 @@ beheer_kop('Fietsen', 'fietsen');
 <form method="get" class="filterbalk">
   <?php fietsfilter_velden($filter); ?>
   <button class="knop klein" type="submit">Toon</button>
-  <?php if ($filter['v'] || $filter['maat'] || $filter['q']): ?><a href="/beheer/fietsen.php">Filter wissen</a><?php endif; ?>
+  <?php if ($statusFilter): ?><input type="hidden" name="status" value="<?= e($statusFilter) ?>"><?php endif; ?>
+  <?php if ($filter['v'] || $filter['maat'] || $filter['q'] || $statusFilter): ?><a href="/beheer/fietsen.php">Filter wissen</a><?php endif; ?>
 </form>
+
+<ul class="vl-tellers filters" aria-label="Filter op status vandaag">
+  <li><a href="<?= e(fietsfilter_query($filter) ?: '?') ?>" <?= $statusFilter === '' ? 'aria-current="true"' : '' ?>>Alle <strong><?= array_sum($telling) ?></strong></a></li>
+  <?php foreach (FIETS_STATUS as $st => [$label, $kleur]): ?>
+    <li><a href="<?= e(fietsfilter_query($filter, ['status' => $st])) ?>" <?= $statusFilter === $st ? 'aria-current="true"' : '' ?>><span class="tel k-<?= $kleur ?>"><?= $telling[$st] ?></span> <?= $label ?></a></li>
+  <?php endforeach; ?>
+</ul>
 
 <div class="tabel">
   <table>
     <thead><tr><th>Fiets</th><th>Maat</th><th>Locatie</th><th>Vandaag</th><th>Volgende verhuur</th><th>Verplaatsen</th><th>GPS-tracker</th><th>Status</th></tr></thead>
     <tbody>
     <?php foreach ($fietsen as $f): $v = $f['verhuur']; $n = $volgende[(int) $f['id']] ?? null; ?>
-      <tr class="<?= $f['actief'] ? '' : 'onderhoud' ?>">
+      <?php $st = fiets_status_vandaag($f); ?>
+      <tr class="rij-<?= FIETS_STATUS[$st][1] ?><?= $f['actief'] ? '' : ' onderhoud' ?>">
         <td><a href="/beheer/fiets.php?id=<?= (int) $f['id'] ?>"><strong><?= e($f['nummer']) ?></strong></a><br><small class="code"><?= e($f['code']) ?></small></td>
         <td><?= e($f['maat']) ?></td>
         <td><?= $v ? '<small>onderweg</small>' : e($locNaam[$f['locatie_id']] ?? '?') ?></td>
-        <td><?= $v ? '<a href="/beheer/huurders.php?id=' . (int) $v['id'] . '">' . e($v['huurder_naam']) . '</a><br><small>' . e($locNaam[$v['afhaal_locatie_id']]) . ' → ' . e($locNaam[$v['terugbreng_locatie_id']]) . ', t/m ' . datum($v['terugbreng_datum']) . '</small>' : 'Vrij' ?></td>
+        <td><span class="tel k-<?= FIETS_STATUS[$st][1] ?>"><?= FIETS_STATUS[$st][0] ?></span><?= $v ? '<br><a href="/beheer/huurders.php?id=' . (int) $v['id'] . '">' . e($v['huurder_naam']) . '</a><br><small>' . e($locNaam[$v['afhaal_locatie_id']] ?? '?') . ' → ' . e($locNaam[$v['terugbreng_locatie_id']] ?? '?') . ', t/m ' . datum($v['terugbreng_datum']) . '</small>' : '' ?></td>
         <td><?= $n ? '<a href="/beheer/huurders.php?id=' . (int) $n['id'] . '">' . e($n['huurder_naam']) . '</a><br><small>' . datum($n['afhaal_datum']) . ', ' . e($locNaam[$n['afhaal_locatie_id']]) . '</small>' : '–' ?></td>
         <td>
-          <form method="post" class="verplaats" action="<?= e(fietsfilter_query($filter)) ?>"><?= csrf_veld() ?>
+          <form method="post" class="verplaats" action="<?= e(fietsfilter_query($filter, $extra)) ?>"><?= csrf_veld() ?>
             <input type="hidden" name="fiets" value="<?= (int) $f['id'] ?>"><input type="hidden" name="actie" value="verplaatsen">
             <input type="date" name="datum" value="<?= $vandaag->format('Y-m-d') ?>" aria-label="Datum verplaatsing <?= e($f['nummer']) ?>" required>
             <select name="naar" aria-label="Naar locatie" required>
@@ -115,14 +148,14 @@ beheer_kop('Fietsen', 'fietsen');
           </form>
         </td>
         <td>
-          <form method="post" class="verplaats" action="<?= e(fietsfilter_query($filter)) ?>"><?= csrf_veld() ?>
+          <form method="post" class="verplaats" action="<?= e(fietsfilter_query($filter, $extra)) ?>"><?= csrf_veld() ?>
             <input type="hidden" name="fiets" value="<?= (int) $f['id'] ?>"><input type="hidden" name="actie" value="tracker">
             <input name="tracker" value="<?= e($trackers[$f['id']] ?? '') ?>" maxlength="64" placeholder="IMEI / ID" aria-label="Tracker-ID fiets <?= e($f['nummer']) ?>">
             <button class="link">Opslaan</button>
           </form>
         </td>
         <td>
-          <form method="post" class="inline" action="<?= e(fietsfilter_query($filter)) ?>"><?= csrf_veld() ?><input type="hidden" name="fiets" value="<?= (int) $f['id'] ?>"><input type="hidden" name="actie" value="onderhoud">
+          <form method="post" class="inline" action="<?= e(fietsfilter_query($filter, $extra)) ?>"><?= csrf_veld() ?><input type="hidden" name="fiets" value="<?= (int) $f['id'] ?>"><input type="hidden" name="actie" value="onderhoud">
             <button class="link"><?= $f['actief'] ? 'Actief · naar onderhoud' : 'Onderhoud · activeren' ?></button>
           </form>
         </td>

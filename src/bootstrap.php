@@ -275,15 +275,15 @@ function kop(string $titel, string $extra = ''): void
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= e($titel) ?> · <?= e($config['sitenaam']) ?></title>
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="<?= asset('style.css') ?>">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <?php if ($extra === 'kaart'): ?>
 <link rel="stylesheet" href="/assets/leaflet/leaflet.css">
 <script src="/assets/leaflet/leaflet.js" defer></script>
-<script src="/assets/kaart.js" defer></script>
+<script src="<?= asset('kaart.js') ?>" defer></script>
 <?php elseif ($extra === 'labels'): ?>
 <script src="/assets/qrcode/qrcode.min.js" defer></script>
-<script src="/assets/labels.js" defer></script>
+<script src="<?= asset('labels.js') ?>" defer></script>
 <?php endif; ?>
 </head>
 <body>
@@ -339,4 +339,11 @@ function voet(): void
 </body>
 </html>
 <?php
+}
+
+/** Pad naar een bestand in /assets met de wijzigingsdatum erachter, zodat browsers na een update de nieuwe versie laden. */
+function asset(string $bestand): string
+{
+    $pad = __DIR__ . '/../public/assets/' . $bestand;
+    return '/assets/' . $bestand . (is_file($pad) ? '?v=' . filemtime($pad) : '');
 }

@@ -27,16 +27,16 @@ function beheer_kop(string $titel, string $actief, string $extra = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title><?= e($titel) ?> · Beheer · <?= e($config['sitenaam']) ?></title>
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/beheer.css">
+<link rel="stylesheet" href="<?= asset('style.css') ?>">
+<link rel="stylesheet" href="<?= asset('beheer.css') ?>">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <?php if ($extra === 'labels'): ?>
 <script src="/assets/qrcode/qrcode.min.js" defer></script>
-<script src="/assets/labels.js" defer></script>
+<script src="<?= asset('labels.js') ?>" defer></script>
 <?php elseif ($extra === 'live'): ?>
 <link rel="stylesheet" href="/assets/leaflet/leaflet.css">
 <script src="/assets/leaflet/leaflet.js" defer></script>
-<script src="/assets/live.js" defer></script>
+<script src="<?= asset('live.js') ?>" defer></script>
 <?php endif; ?>
 </head>
 <body class="beheer">

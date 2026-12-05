@@ -49,6 +49,20 @@ $fietsen = array_filter($fietsen, fn ($f) => fietsfilter_past($filter, $f)
                                          && (!$alleenVerhuurd || isset($perFiets[(int) $f['id']]))
                                          && (!$alleenAlarm || isset($alarmPerFiets[(int) $f['id']])));
 
+// Fietsen waar mogelijk iets mee aan de hand is bovenaan: eerst open alarmen (rood, dan geel),
+// dan afgehandelde alarmen van deze week (rood, dan geel), daarna de rest in de gewone volgorde.
+function alarm_rang(array $alarmen): int
+{
+    $rang = 4;
+    foreach ($alarmen as $a) {
+        $r = ($a['status'] === 'open' ? 0 : 2) + ($a['duiding']['soort'] === 'diefstal' ? 0 : 1);
+        $rang = min($rang, $r);
+    }
+    return $rang;
+}
+uasort($fietsen, fn ($a, $b) => alarm_rang($alarmPerFiets[(int) $a['id']] ?? []) <=> alarm_rang($alarmPerFiets[(int) $b['id']] ?? []));
+$aantalAlarm = count(array_filter($fietsen, fn ($f) => isset($alarmPerFiets[(int) $f['id']])));
+
 // Vrije fietsen per locatie per dag (onder de tijdbalk).
 $vrij = [];
 foreach ($dagen as $d) {
@@ -105,8 +119,8 @@ beheer_kop('Tijdbalk', 'tijdbalk');
       <?php endforeach; ?>
     </div>
 
-    <?php foreach ($fietsen as $f): ?>
-      <div class="tb-rij <?= $f['actief'] ? '' : 'onderhoud' ?>" role="row">
+    <?php $n = 0; foreach ($fietsen as $f): $n++; ?>
+      <div class="tb-rij <?= $f['actief'] ? '' : 'onderhoud' ?><?= isset($alarmPerFiets[(int) $f['id']]) ? ' met-alarm' : '' ?><?= $n === $aantalAlarm && $n < count($fietsen) ? ' laatste-alarm' : '' ?>" role="row">
         <div class="tb-fiets" role="rowheader">
           <strong><?= e($f['nummer']) ?></strong>
           <small title="<?= e($locNaam[$f['locatie_id']] ?? '?') ?>"><?= e(kort($locNaam[$f['locatie_id']] ?? '?')) ?><?= $f['actief'] ? '' : ' · ond.' ?></small>
@@ -154,7 +168,7 @@ beheer_kop('Tijdbalk', 'tijdbalk');
     <?php if (!$fietsen): ?><p class="leeg">Geen fietsen voor deze selectie.</p><?php endif; ?>
   </div>
 </div>
-<p class="legenda klein"><?= count($fietsen) ?> fietsen getoond.
+<p class="legenda klein"><?= count($fietsen) ?> fietsen getoond<?= $aantalAlarm ? ', waarvan ' . $aantalAlarm . ' met een alarm deze week (bovenaan)' : '' ?>.
   <span class="tb-voorbeeld"></span> gereserveerd
   <span class="tb-voorbeeld opgehaald"></span> verhuurd en opgehaald
   <span class="tb-voorbeeld a-geel"></span> buiten de huurperiode verplaatst: huurder te vroeg of te laat

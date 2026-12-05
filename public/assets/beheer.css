@@ -266,3 +266,5 @@ body.beheer{font-size:14px;line-height:1.45}
 tbody.groep th{background:var(--licht);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--grijs)}
 tbody.groep.nu td{background:#eef7fc}
 .fiets-indeling .vloot-kaart,.vestiging-indeling .vloot-kaart,.overzicht-indeling .vloot-kaart{height:440px}
+.tb-rij.met-alarm .tb-fiets{box-shadow:inset 4px 0 0 #b3261e}
+.tb-rij.laatste-alarm{border-bottom:3px solid var(--navy)}

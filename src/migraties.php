@@ -64,6 +64,11 @@ const MIGRATIES = [
         'ALTER TABLE alarmen       ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
         'ALTER TABLE posities      ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
     ],
+    3 => [
+        // Demovestigingen en -fietsen (beheer → Demodata); klanten zien die niet.
+        'ALTER TABLE locaties ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
+        'ALTER TABLE fietsen  ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
+    ],
 ];
 
 /** Voert openstaande migraties uit. Fouten worden gelogd; de site blijft dan op de oude versie draaien. */

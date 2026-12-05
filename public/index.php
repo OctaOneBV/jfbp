@@ -3,10 +3,10 @@ require __DIR__ . '/../src/bootstrap.php';
 
 $maten = maten();
 $vrij = [];
-foreach (vrij_per_locatie(date('Y-m-d')) as $perMaat) {
+foreach (vrij_per_locatie(date('Y-m-d'), true) as $perMaat) {
     foreach ($perMaat as $maat => $n) { $vrij[$maat] = ($vrij[$maat] ?? 0) + $n; }
 }
-$locaties = db()->query('SELECT naam FROM locaties WHERE actief = 1 ORDER BY naam')->fetchAll(PDO::FETCH_COLUMN);
+$locaties = array_column(locaties(true), 'naam');
 
 kop('Fiets huren');
 ?>

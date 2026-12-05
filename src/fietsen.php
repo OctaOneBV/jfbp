@@ -17,10 +17,15 @@ function maten(): array
     return $maten ??= db()->query('SELECT maat, omschrijving, prijs_per_dag FROM maten ORDER BY volgorde')->fetchAll();
 }
 
-function locaties(): array
+/**
+ * Actieve vestigingen. Met $publiek = true zonder demovestigingen (beheer → Demodata): gebruik dat op alle pagina's
+ * voor klanten, zodat zij die niet kunnen kiezen.
+ */
+function locaties(bool $publiek = false): array
 {
-    static $locaties = null;
-    return $locaties ??= db()->query('SELECT id, naam, adres FROM locaties WHERE actief = 1 ORDER BY naam')->fetchAll();
+    static $cache = [];
+    $geenDemo = $publiek && schema_versie() >= 3 ? ' AND demo = 0' : '';
+    return $cache[(int) $publiek] ??= db()->query("SELECT id, naam, adres FROM locaties WHERE actief = 1$geenDemo ORDER BY naam")->fetchAll();
 }
 
 /** Locatie van alle fietsen op een dag: [fiets_id => locatie_id]. */
@@ -68,10 +73,10 @@ function fietsen_op_dag(string $dag): array
 }
 
 /** Aantal vrije (actieve, niet verhuurde) fietsen per locatie en maat op een dag: [locatie_id => [maat => n]]. */
-function vrij_per_locatie(string $dag): array
+function vrij_per_locatie(string $dag, bool $publiek = false): array
 {
     $uit = [];
-    foreach (locaties() as $l) {
+    foreach (locaties($publiek) as $l) {
         foreach (maten() as $m) {
             $uit[(int) $l['id']][$m['maat']] = 0;
         }

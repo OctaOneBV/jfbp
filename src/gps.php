@@ -149,7 +149,8 @@ function vloot(): array
     $transport = transporten_op($vandaag);
     $locs = locaties_gps();
     $gps = [];
-    foreach (db()->query('SELECT id, tracker_id, pos_lat, pos_lon, pos_tijd, pos_batterij FROM fietsen') as $r) {
+    $demo = schema_versie() >= 3 ? 'demo' : '0 AS demo';
+    foreach (db()->query("SELECT id, tracker_id, pos_lat, pos_lon, pos_tijd, pos_batterij, $demo FROM fietsen") as $r) {
         $gps[(int) $r['id']] = $r;
     }
     $alarmen = [];
@@ -165,7 +166,8 @@ function vloot(): array
     foreach ($fietsen as $id => &$f) {
         $f += $gps[$id];
         $f['alarm'] = $alarmen[$id] ?? null;
-        $f['stil'] = $f['tracker_id'] !== null && ($f['pos_tijd'] === null || strtotime($f['pos_tijd']) < $stilNa);
+        // Demofietsen (beheer → Demodata) sturen geen echte posities en tellen dus nooit als "geen signaal".
+        $f['stil'] = !$f['demo'] && $f['tracker_id'] !== null && ($f['pos_tijd'] === null || strtotime($f['pos_tijd']) < $stilNa);
         $loc = $locs[(int) $f['locatie_id']] ?? null;
         $f['afstand'] = ($loc && $loc['lat'] !== null && $f['pos_lat'] !== null)
             ? afstand_m((float) $loc['lat'], (float) $loc['lon'], (float) $f['pos_lat'], (float) $f['pos_lon']) : null;

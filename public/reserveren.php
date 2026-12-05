@@ -4,7 +4,7 @@ require __DIR__ . '/../src/bootstrap.php';
 $gebruiker = login_vereist();
 
 $maten    = maten();
-$locaties = locaties();
+$locaties = locaties(true); // zonder demovestigingen
 
 $vandaag = new DateTimeImmutable('today');
 $laatste = $vandaag->modify('+' . MAX_DAGEN_VOORUIT . ' days');
@@ -125,7 +125,7 @@ $overzichtMaat = in_array($_GET['maat'] ?? '', array_column($maten, 'maat'), tru
 $overzicht = [];
 for ($i = 0; $i < 14; $i++) {
     $dag = $vandaag->modify("+$i days")->format('Y-m-d');
-    foreach (vrij_per_locatie($dag) as $loc => $perMaat) {
+    foreach (vrij_per_locatie($dag, true) as $loc => $perMaat) {
         $overzicht[$dag][$loc] = $overzichtMaat ? $perMaat[$overzichtMaat] : array_sum($perMaat);
     }
 }

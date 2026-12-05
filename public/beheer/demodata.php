@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($actie === 'opruimen') {
         $n = demo_opruimen();
         unset($_SESSION['demo_verslag']);
-        flash("Demodata verwijderd: {$n['huurders']} huurders, {$n['reserveringen']} reserveringen, {$n['alarmen']} alarmen.");
+        flash("Demodata verwijderd: {$n['vestigingen']} vestigingen, {$n['fietsen']} fietsen, {$n['huurders']} huurders, {$n['reserveringen']} reserveringen, {$n['alarmen']} alarmen.");
     }
     redirect('/beheer/demodata.php');
 }
@@ -34,10 +34,13 @@ $aanwezig = array_sum($status) > 0;
 beheer_kop('Demodata', 'demodata');
 ?>
 <h1>Demodata</h1>
-<p class="lead">Vul de site met voorbeelddata om het beheer te laten zien: 10 huurders met reserveringen rond december en
+<p class="lead">Vul de site met voorbeelddata om het beheer op ware grootte te laten zien: demovestigingen en demofietsen
+  tot <?= DEMO_TOTAAL_VESTIGINGEN ?> vestigingen en <?= DEMO_TOTAAL_FIETSEN ?> fietsen, 10 huurders met reserveringen rond december en
   5 probleemgevallen (huurder te laat, huurder te vroeg, mogelijke diefstal; 3 open en 2 afgehandeld).</p>
 
 <div class="grid samenvatting">
+  <div class="kaart"><h3>Demovestigingen</h3><p class="prijs"><?= $status['vestigingen'] ?></p></div>
+  <div class="kaart"><h3>Demofietsen</h3><p class="prijs"><?= $status['fietsen'] ?></p></div>
   <div class="kaart"><h3>Demohuurders</h3><p class="prijs"><?= $status['huurders'] ?></p></div>
   <div class="kaart"><h3>Demoreserveringen</h3><p class="prijs"><?= $status['reserveringen'] ?></p></div>
   <div class="kaart"><h3>Demo-alarmen</h3><p class="prijs"><?= $status['alarmen'] ?></p></div>
@@ -46,7 +49,8 @@ beheer_kop('Demodata', 'demodata');
 <div class="melding info">
   <p><strong>Let op, dit is de echte site.</strong></p>
   <ul>
-    <li>De demoreserveringen bezetten echte fietsen: klanten zien op die dagen minder fietsen beschikbaar.</li>
+    <li>Demovestigingen en demofietsen eindigen op “(demo)” of “-D…”. Klanten zien ze niet bij het reserveren en op de startpagina.</li>
+    <li>Reserveringen en alarmen staan alleen op demofietsen: echte fietsen blijven vrij.</li>
     <li>Demohuurders herken je aan “(demo)” achter de naam en een adres op <code>@<?= e(DEMO_DOMEIN) ?></code>. Ze kunnen niet inloggen en krijgen geen e-mail.</li>
     <li>De alarmen sturen geen e-mail. Ze tellen wel mee in de rode alarmbalk, de tijdbalk en de statistiek.</li>
     <li>Met <em>Alles verwijderen</em> gaat alle demodata in één keer weg; echte gegevens blijven staan.</li>
@@ -70,7 +74,7 @@ beheer_kop('Demodata', 'demodata');
   <form method="post" class="kaart"><?= csrf_veld() ?>
     <h2>Opruimen</h2>
     <input type="hidden" name="actie" value="opruimen">
-    <label class="vinkje"><input type="checkbox" name="akkoord" value="1" required> Verwijder alle demohuurders, demoreserveringen en demo-alarmen.</label>
+    <label class="vinkje"><input type="checkbox" name="akkoord" value="1" required> Verwijder alle demovestigingen, -fietsen, -huurders, -reserveringen en -alarmen.</label>
     <p><button class="knop secundair" type="submit" <?= $aanwezig ? '' : 'disabled' ?>>Alles verwijderen</button></p>
   </form>
 </div>

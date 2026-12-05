@@ -62,7 +62,7 @@ en geeft een alarm (rood + e-mail) als een niet-verhuurde fiets van zijn vestigi
 ### GPS-trackers
 
 - **Koppelen:** beheerportaal → Fietsen → kolom *GPS-tracker*: vul per fiets het ID van de tracker in (meestal het IMEI-nummer).
-- **Vestigingen:** beheerportaal → Live → *Vestigingen bewaken*: vul per vestiging de coördinaten en de straal
+- **Vestigingen:** beheerportaal → *Vestigingen*: vul per vestiging de coördinaten en de straal
   (standaard 150 m) in. Een vestiging zonder coördinaten wordt niet bewaakt.
 - **Posities insturen:** de tracker of het trackerplatform stuurt posities naar `<basis_url>/api/positie.php`,
   beveiligd met `tracker_token` uit de config (header `Authorization: Bearer …` of parameter `token=`).
@@ -72,10 +72,15 @@ en geeft een alarm (rood + e-mail) als een niet-verhuurde fiets van zijn vestigi
 - **Alarm:** een fiets die vandaag niet verhuurd is en geen verplaatsing (transport) heeft, moet binnen de straal
   van zijn vestiging staan. Daarbuiten: rood in *Live*, een rode balk bovenaan elke beheerpagina en een e-mail aan
   alle beheerders (als SMTP is ingesteld). Het alarm blijft staan tot een beheerder het afhandelt.
+- **Duiding van een alarm** (op de fietspagina en in de mail), op basis van de huur vlak ervoor en erna
+  (marge `ALARM_MARGE_DAGEN` = 1 dag in `src/gps.php`): *Huurder te laat* (huur eindigde kort ervoor),
+  *Huurder te vroeg* (huur begint kort erna) of *Mogelijke diefstal* (geen huur in de buurt). Met contactgegevens
+  van die huurders, zodat je direct kunt bellen.
 - **Kleuren in Live:** rood = alarm, groen = vrij voor verhuur, blauw = verhuurd (onderweg of nog op te halen),
   paars = transport, grijs = onderhoud of geen tracker. Gestreept = al langer dan `tracker_stil_minuten` geen positie.
 - **Privacy:** tijdens de huurperiode is de positie van de fiets ook die van de huurder. Verhuurde fietsen staan daarom
-  niet op de kaart; posities worden na 90 dagen verwijderd. Laat de privacyverklaring (tekst staat klaar, met
+  niet op de vestigingskaart; op de fietspagina alleen de huidige positie (een route alleen bij een alarm of als de fiets
+  niet verhuurd is); posities worden na 90 dagen verwijderd. Laat de privacyverklaring (tekst staat klaar, met
   `[Laten controleren]`) en de grondslag/DPIA controleren vóór de trackers in gebruik gaan.
 - **Testen zonder trackers:** `php bin/simulator.php --koppel` (testtrackers + stadscentra als coördinaten),
   daarna `php bin/simulator.php --diefstal=M-03`. Alleen lokaal of op een testomgeving.
@@ -86,12 +91,13 @@ Inloggen op `/beheer/` (alleen accounts met de rol *beheerder*; klanten krijgen 
 
 | Pagina | Wat je ziet |
 |---|---|
-| **Live** | Alle fietsen per vestiging in kleur (rood alarm, groen vrij, blauw verhuurd), open alarmen afhandelen, kaart, vestigingen bewaken |
-| **Tijdbalk** | Week (ma–zo) met per fiets de verhuurblokken, filter op maat; daaronder vrije fietsen per locatie per dag |
+| **Live** | Drie niveaus. 1) Alle vestigingen als tegels en op de kaart, alarm in rood bovenaan, plus de open alarmen met duiding. 2) Klik op een vestiging: de fietsen in kleur (alarm eerst), filter op status, kaart met de straal, ophalen/terugbrengen van vandaag. 3) Klik op een fiets: alarm met duiding en de huurders ervoor/erna, spoor van 24 uur, reserveringen, alarmhistorie. Zoeken op fietsnummer of tracker-ID kan overal. |
+| **Tijdbalk** | Week (ma–zo) met per fiets de verhuurblokken, filter op vestiging, maat en fietsnummer; daaronder vrije fietsen per locatie per dag |
 | **Beschikbaarheid** | Elke willekeurige dag: vrije fietsen per locatie en maat, ophalen/terugbrengen, welke fietsnummers er staan |
 | **Huurders** | Zoeken op periode, naam/e-mail/fiets, locatie en maat; details per reservering met scans; export naar CSV (Excel) |
 | **Statistiek** | Bezetting per week of maand (gerealiseerd en gepland), per weekdag, per locatie en maat, drukste dagen |
-| **Fietsen** | Status vandaag, onderhoud aan/uit, fietsen verplaatsen, GPS-tracker koppelen, laatste verplaatsingen en scans, QR-labels |
+| **Fietsen** | Status vandaag (filter op vestiging, maat, nummer), onderhoud aan/uit, fietsen verplaatsen, GPS-tracker koppelen, laatste verplaatsingen en scans, QR-labels per selectie |
+| **Vestigingen** | Vestigingen toevoegen en bewerken: naam, adres, coördinaten, bewaakte straal, actief |
 | **Beheerders** | Nieuw beheerdersaccount aanmaken, een bestaand account beheerder maken, beheerrechten intrekken (niet je eigen) |
 
 De eerste beheerder maak je op de commandoregel (eerst gewoon registreren op de website). Daarna kan een beheerder andere beheerders aanmaken via de pagina Beheerders.

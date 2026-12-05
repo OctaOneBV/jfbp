@@ -3,7 +3,10 @@ require __DIR__ . '/../../src/bootstrap.php';
 
 beheerder_vereist();
 
-$fietsen = db()->query('SELECT f.nummer, f.maat, f.code FROM fietsen f JOIN maten m ON m.maat = f.maat ORDER BY m.volgorde, f.nummer')->fetchAll();
+// Optioneel filteren (vestiging, maat, nummer), zodat je per vestiging kunt printen.
+$filter = fietsfilter();
+$trackers = db()->query('SELECT id, tracker_id FROM fietsen')->fetchAll(PDO::FETCH_KEY_PAIR);
+$fietsen = array_filter(fietsen_op_dag(date('Y-m-d')), fn ($f) => fietsfilter_past($filter, $f, $trackers[$f['id']] ?? null));
 
 beheer_kop('Barcodelabels', 'fietsen', 'labels');
 ?>
@@ -11,7 +14,11 @@ beheer_kop('Barcodelabels', 'fietsen', 'labels');
   <h1>Barcodelabels</h1>
   <p class="lead">Eén label per fiets. De QR-code bevat het adres <code><?= e(scan_url('…')) ?></code>; scannen met een telefooncamera opent direct de juiste pagina.
     Print op stickervellen of plastificeer de labels en bevestig ze goed zichtbaar op het frame.</p>
-  <p><button class="knop" type="button" id="printen">Printen</button> <a class="knop secundair" href="/beheer/fietsen.php">Terug naar fietsen</a></p>
+  <form method="get" class="filterbalk">
+    <?php fietsfilter_velden($filter); ?>
+    <button class="knop klein" type="submit">Toon</button>
+  </form>
+  <p><?= count($fietsen) ?> labels. <button class="knop" type="button" id="printen">Printen</button> <a class="knop secundair" href="/beheer/fietsen.php">Terug naar fietsen</a></p>
 </div>
 
 <div class="labels">

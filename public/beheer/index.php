@@ -12,7 +12,8 @@ for ($i = 0; $i < 7; $i++) {
     $dagen[] = $maandag->modify("+$i days");
 }
 
-$maatFilter = in_array($_GET['maat'] ?? '', array_column(maten(), 'maat'), true) ? $_GET['maat'] : '';
+$filter = fietsfilter();
+$maatFilter = $filter['maat'];
 $alleenVerhuurd = !empty($_GET['verhuurd']);
 $locNaam = array_column(locaties(), 'naam', 'id');
 
@@ -30,7 +31,7 @@ foreach ($st as $r) {
 }
 
 $fietsen = fietsen_op_dag($maandag->format('Y-m-d'));
-$fietsen = array_filter($fietsen, fn ($f) => ($maatFilter === '' || $f['maat'] === $maatFilter)
+$fietsen = array_filter($fietsen, fn ($f) => fietsfilter_past($filter, $f)
                                          && (!$alleenVerhuurd || isset($perFiets[(int) $f['id']])));
 
 // Vrije fietsen per locatie per dag (onder de tijdbalk).
@@ -54,7 +55,8 @@ foreach ($dagen as $d) {
 
 function week_link(DateTimeImmutable $maandag, array $extra = []): string
 {
-    $q = array_filter(['week' => $maandag->format('Y-m-d'), 'maat' => $_GET['maat'] ?? '', 'verhuurd' => $_GET['verhuurd'] ?? ''] + $extra);
+    global $filter;
+    $q = array_filter(['week' => $maandag->format('Y-m-d'), 'verhuurd' => $_GET['verhuurd'] ?? ''] + $filter + $extra);
     return '?' . http_build_query($q);
 }
 
@@ -71,12 +73,7 @@ beheer_kop('Tijdbalk', 'tijdbalk');
 
 <form method="get" class="filterbalk">
   <label>Ga naar datum <input type="date" name="week" value="<?= $maandag->format('Y-m-d') ?>"></label>
-  <label>Maat
-    <select name="maat">
-      <option value="">Alle maten</option>
-      <?php foreach (maten() as $m): ?><option value="<?= e($m['maat']) ?>" <?= $maatFilter === $m['maat'] ? 'selected' : '' ?>><?= e($m['maat']) ?></option><?php endforeach; ?>
-    </select>
-  </label>
+  <?php fietsfilter_velden($filter); ?>
   <label class="vinkje"><input type="checkbox" name="verhuurd" value="1" <?= $alleenVerhuurd ? 'checked' : '' ?>> Alleen verhuurde fietsen</label>
   <button class="knop klein" type="submit">Toon</button>
 </form>
@@ -122,7 +119,7 @@ beheer_kop('Tijdbalk', 'tijdbalk');
     <?php if (!$fietsen): ?><p class="leeg">Geen fietsen voor deze selectie.</p><?php endif; ?>
   </div>
 </div>
-<p class="legenda klein">
+<p class="legenda klein"><?= count($fietsen) ?> fietsen getoond.
   <span class="tb-voorbeeld"></span> gereserveerd
   <span class="tb-voorbeeld opgehaald"></span> opgehaald (barcode gescand)
   · Locatie onder het fietsnummer = waar de fiets op maandag staat of vertrekt. Klik op een blok voor de details.

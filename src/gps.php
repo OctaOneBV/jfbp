@@ -108,20 +108,21 @@ function alarm_controleren(int $fietsId, string $nummer, float $lat, float $lon,
     $pdo->prepare('INSERT INTO alarmen (fiets_id, locatie_id, laatste_positie, lat, lon, afstand_m, max_afstand_m) VALUES (?, ?, ?, ?, ?, ?, ?)')
         ->execute([$fietsId, $loc['id'], $tijdSql, $lat, $lon, $afstand, $afstand]);
     error_log("ALARM: fiets $nummer staat $afstand m buiten vestiging {$loc['naam']}");
-    alarm_mailen($nummer, $loc['naam'], $afstand, $lat, $lon, $tijd);
+    alarm_mailen($fietsId, $nummer, $loc['naam'], $afstand, $lat, $lon, $tijd);
 }
 
-function alarm_mailen(string $nummer, string $vestiging, int $afstand, float $lat, float $lon, DateTimeImmutable $tijd): void
+function alarm_mailen(int $fietsId, string $nummer, string $vestiging, int $afstand, float $lat, float $lon, DateTimeImmutable $tijd): void
 {
     global $config;
-    $kaart = sprintf('https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=17/%.6f/%.6f', $lat, $lon, $lat, $lon);
+    $duiding = alarm_duiding($fietsId, $tijd->format('Y-m-d'));
     $tekst = "Fiets $nummer is niet verhuurd, maar staat " . afstand_tekst($afstand) . " buiten vestiging $vestiging.\n\n"
+        . $duiding['label'] . ': ' . $duiding['tekst'] . "\n\n"
         . 'Tijd van de positie: ' . $tijd->format('d-m-Y H:i') . "\n"
-        . "Positie op de kaart: $kaart\n\n"
-        . 'Bekijk en handel het alarm af in het beheerportaal: ' . rtrim($config['basis_url'], '/') . "/beheer/live.php\n\n"
+        . 'Positie op de kaart: ' . kaartlink($lat, $lon) . "\n\n"
+        . 'Bekijk en handel het alarm af: ' . rtrim($config['basis_url'], '/') . "/beheer/fiets.php?id=$fietsId\n\n"
         . "Je krijgt deze mail omdat je beheerder bent van {$config['sitenaam']}.\n";
     foreach (db()->query("SELECT email FROM gebruikers WHERE rol = 'beheerder'")->fetchAll(PDO::FETCH_COLUMN) as $email) {
-        verstuur_mail($email, "ALARM: fiets $nummer verplaatst", $tekst);
+        verstuur_mail($email, "ALARM ({$duiding['label']}): fiets $nummer, $vestiging", $tekst);
     }
 }
 
@@ -184,4 +185,112 @@ function vloot(): array
     }
     unset($f);
     return $fietsen;
+}
+
+// ---------- duiding van een alarm ----------
+// Is een fiets buiten de huurperiode verplaatst, dan kijken we naar de huur er vlak voor en vlak na:
+//  - huur eindigde kort ervoor  -> waarschijnlijk gebruikt de huurder de fiets langer dan afgesproken (te laat);
+//  - huur begint kort erna      -> waarschijnlijk heeft de huurder de fiets te vroeg meegenomen (te vroeg);
+//  - geen huur in de buurt      -> mogelijke diefstal vanaf de vestiging.
+const ALARM_MARGE_DAGEN = 1;
+
+const DUIDING_LABEL = ['te_laat' => 'Huurder te laat', 'te_vroeg' => 'Huurder te vroeg', 'diefstal' => 'Mogelijke diefstal'];
+
+/**
+ * @return array{soort:string, label:string, tekst:string, vorige:?array, volgende:?array}
+ *   soort: te_laat, te_vroeg of diefstal (bij te laat én te vroeg geldt te_laat, beide teksten staan erin)
+ */
+function alarm_duiding(int $fietsId, string $dag): array
+{
+    $sql = 'SELECT r.id, r.huurder_naam, r.afhaal_datum, r.terugbreng_datum, r.afhaal_locatie_id, r.terugbreng_locatie_id, r.opgehaald_op
+              FROM reserveringen r WHERE r.fiets_id = ? AND ';
+    $st = db()->prepare($sql . 'r.terugbreng_datum < ? ORDER BY r.terugbreng_datum DESC LIMIT 1');
+    $st->execute([$fietsId, $dag]);
+    $vorige = $st->fetch() ?: null;
+    $st = db()->prepare($sql . 'r.afhaal_datum > ? ORDER BY r.afhaal_datum LIMIT 1');
+    $st->execute([$fietsId, $dag]);
+    $volgende = $st->fetch() ?: null;
+
+    $d = new DateTimeImmutable($dag);
+    $teLaat = $vorige && $vorige['terugbreng_datum'] >= $d->modify('-' . ALARM_MARGE_DAGEN . ' days')->format('Y-m-d');
+    $teVroeg = $volgende && $volgende['afhaal_datum'] <= $d->modify('+' . ALARM_MARGE_DAGEN . ' days')->format('Y-m-d');
+    $teksten = [];
+    if ($teLaat) {
+        $teksten[] = 'De huur van ' . $vorige['huurder_naam'] . ' liep tot en met ' . datum($vorige['terugbreng_datum'])
+            . '. Waarschijnlijk gebruikt de huurder de fiets langer dan afgesproken.';
+    }
+    if ($teVroeg) {
+        $teksten[] = 'De huur van ' . $volgende['huurder_naam'] . ' begint op ' . datum($volgende['afhaal_datum'])
+            . '. Waarschijnlijk heeft de huurder de fiets te vroeg meegenomen.';
+    }
+    $soort = $teLaat ? 'te_laat' : ($teVroeg ? 'te_vroeg' : 'diefstal');
+    if (!$teksten) {
+        $teksten[] = 'Er was geen verhuur kort voor of na dit moment. Mogelijke diefstal vanaf de vestiging.';
+    }
+    return ['soort' => $soort, 'label' => DUIDING_LABEL[$soort], 'tekst' => implode(' ', $teksten), 'vorige' => $vorige, 'volgende' => $volgende];
+}
+
+/** Open alarmen met fiets, vestiging en duiding, nieuwste eerst. */
+function open_alarmen(?int $locatieId = null): array
+{
+    $sql = "SELECT a.*, f.nummer, f.maat, l.naam AS vestiging FROM alarmen a JOIN fietsen f ON f.id = a.fiets_id
+              LEFT JOIN locaties l ON l.id = a.locatie_id WHERE a.status = 'open'" . ($locatieId ? ' AND a.locatie_id = ?' : '') . ' ORDER BY a.begin DESC';
+    $st = db()->prepare($sql);
+    $st->execute($locatieId ? [$locatieId] : []);
+    $uit = [];
+    foreach ($st as $a) {
+        $a['duiding'] = alarm_duiding((int) $a['fiets_id'], substr($a['begin'], 0, 10));
+        $uit[] = $a;
+    }
+    return $uit;
+}
+
+function alarm_afhandelen(int $alarmId, int $beheerderId, string $notitie): bool
+{
+    $notitie = mb_substr(trim($notitie), 0, 500);
+    $st = db()->prepare("UPDATE alarmen SET status = 'afgehandeld', afgehandeld_door = ?, afgehandeld_op = NOW(), notitie = ? WHERE id = ? AND status = 'open'");
+    $st->execute([$beheerderId, $notitie !== '' ? $notitie : null, $alarmId]);
+    return $st->rowCount() > 0;
+}
+
+/** Tijd sinds een moment in woorden. */
+function geleden(?string $tijd): string
+{
+    if ($tijd === null) { return 'nog geen positie'; }
+    $s = time() - strtotime($tijd);
+    return match (true) {
+        $s < 90    => 'zojuist',
+        $s < 3600  => round($s / 60) . ' min geleden',
+        $s < 86400 => round($s / 3600) . ' uur geleden',
+        default    => (new DateTimeImmutable($tijd))->format('d-m H:i'),
+    };
+}
+
+function kaartlink(float|string $lat, float|string $lon): string
+{
+    return sprintf('https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=17/%.6f/%.6f', $lat, $lon, $lat, $lon);
+}
+
+/** Batterij onder dit percentage telt als "bijna leeg". */
+const BATTERIJ_LAAG = 20;
+
+/** Samenvatting per vestiging voor het overzicht. */
+function vestigingen_overzicht(array $vloot): array
+{
+    $uit = [];
+    foreach (locaties_gps() as $id => $l) {
+        $uit[$id] = $l + ['alarm' => 0, 'vrij' => 0, 'verhuurd' => 0, 'transport' => 0, 'onderhoud' => 0, 'geen_tracker' => 0,
+                          'stil' => 0, 'batterij' => 0, 'totaal' => 0];
+    }
+    foreach ($vloot as $f) {
+        $id = (int) $f['locatie_id'];
+        if (!isset($uit[$id])) { continue; }
+        $uit[$id][$f['status']]++;
+        $uit[$id]['totaal']++;
+        if ($f['stil'] && !$f['verhuur']) { $uit[$id]['stil']++; }
+        if ($f['pos_batterij'] !== null && $f['pos_batterij'] < BATTERIJ_LAAG) { $uit[$id]['batterij']++; }
+    }
+    // Alarm eerst, dan vestigingen met storingen, dan op naam.
+    uasort($uit, fn ($a, $b) => [$b['alarm'] > 0, $b['stil'] > 0, $a['naam']] <=> [$a['alarm'] > 0, $a['stil'] > 0, $b['naam']]);
+    return $uit;
 }

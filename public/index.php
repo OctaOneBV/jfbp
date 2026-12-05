@@ -13,7 +13,7 @@ kop('Fiets huren');
 <div class="start">
 <section class="hero">
   <h1>Huur eenvoudig een fiets</h1>
-  <p>Haal je fiets op in <?= e(implode(', ', array_slice($locaties, 0, -1)) . ' of ' . end($locaties)) ?>, en breng hem terug waar het jou uitkomt. Ophalen doe je met je telefoon.</p>
+  <p>Haal je fiets op <?= count($locaties) > 5 ? 'bij een van onze ' . count($locaties) . ' vestigingen' : 'in ' . e(implode(', ', array_slice($locaties, 0, -1)) . ' of ' . end($locaties)) ?>, en breng hem terug waar het jou uitkomt. Ophalen doe je met je telefoon.</p>
   <?php if (gebruiker()): ?>
     <a class="knop" href="/reserveren.php">Fiets reserveren</a>
   <?php else: ?>

@@ -10,6 +10,7 @@ const BEHEER_MENU = [
     'huurders'       => ['/beheer/huurders.php', 'Huurders'],
     'statistiek'     => ['/beheer/statistiek.php', 'Statistiek'],
     'fietsen'        => ['/beheer/fietsen.php', 'Fietsen'],
+    'vestigingen'    => ['/beheer/vestigingen.php', 'Vestigingen'],
     'beheerders'     => ['/beheer/beheerders.php', 'Beheerders'],
 ];
 
@@ -74,6 +75,49 @@ function beheer_voet(): void
 </html>
 <?php
 }
+
+/** Filter op vestiging, maat en zoekterm (fietsnummer of tracker) uit GET, voor lange fietslijsten. */
+function fietsfilter(): array
+{
+    $v = (int) ($_GET['v'] ?? 0);
+    return [
+        'v' => isset(array_column(locaties(), 'naam', 'id')[$v]) ? $v : 0,
+        'maat' => in_array($_GET['maat'] ?? '', array_column(maten(), 'maat'), true) ? $_GET['maat'] : '',
+        'q' => mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 64),
+    ];
+}
+
+function fietsfilter_past(array $filter, array $f, ?string $tracker = null): bool
+{
+    return (!$filter['v'] || (int) $f['locatie_id'] === $filter['v'])
+        && ($filter['maat'] === '' || $f['maat'] === $filter['maat'])
+        && ($filter['q'] === '' || stripos($f['nummer'], $filter['q']) !== false || ($tracker !== null && stripos($tracker, $filter['q']) !== false));
+}
+
+/** Querystring van het filter, voor links en terugsturen na een formulier. */
+function fietsfilter_query(array $filter, array $extra = []): string
+{
+    $q = http_build_query(array_filter($filter + $extra));
+    return $q === '' ? '' : '?' . $q;
+}
+
+/** Filtervelden (vestiging, maat, zoeken) voor in een <form method="get">. */
+function fietsfilter_velden(array $filter): void
+{ ?>
+  <label>Vestiging
+    <select name="v">
+      <option value="">Alle vestigingen</option>
+      <?php foreach (locaties() as $l): ?><option value="<?= (int) $l['id'] ?>" <?= $filter['v'] === (int) $l['id'] ? 'selected' : '' ?>><?= e($l['naam']) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <label>Maat
+    <select name="maat">
+      <option value="">Alle maten</option>
+      <?php foreach (maten() as $m): ?><option value="<?= e($m['maat']) ?>" <?= $filter['maat'] === $m['maat'] ? 'selected' : '' ?>><?= e($m['maat']) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <label>Fiets <input name="q" value="<?= e($filter['q']) ?>" placeholder="nummer of tracker" size="14"></label>
+<?php }
 
 /** Korte locatienaam voor in krappe cellen (eerste 3 letters). */
 function kort(string $naam): string

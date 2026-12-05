@@ -40,9 +40,9 @@
 .tb-vak:nth-child(5){grid-column:5}.tb-vak:nth-child(6){grid-column:6}.tb-vak:nth-child(7){grid-column:7;border-right:0}
 .tb-vak.weekend{background:rgba(17,53,122,.035)}
 .tb-vak.vandaag{background:rgba(0,175,239,.10)}
-.tb-blok{grid-row:1;margin:5px 3px;padding:3px 8px;border-radius:4px;background:var(--wit);border:2px dashed var(--blauw);color:var(--navy);
+.tb-blok{grid-row:1;margin:5px 3px;padding:3px 8px;border-radius:4px;background:var(--wit);border:2px dashed #1d7a46;color:#14552f;
   font-size:12px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;flex-direction:column;justify-content:center;z-index:1;text-decoration:none!important}
-.tb-blok.opgehaald{background:var(--navy);border:2px solid var(--navy);color:var(--wit)}
+.tb-blok.opgehaald{background:#1d7a46;border:2px solid #1d7a46;color:var(--wit)}
 .tb-blok:hover,.tb-blok:focus{box-shadow:0 0 0 2px var(--blauw);color:inherit}
 .tb-blok.opgehaald:hover{color:var(--wit)}
 .tb-blok .naam{font-weight:700;overflow:hidden;text-overflow:ellipsis}
@@ -53,8 +53,14 @@
 .l1{grid-column-end:span 1}.l2{grid-column-end:span 2}.l3{grid-column-end:span 3}.l4{grid-column-end:span 4}.l5{grid-column-end:span 5}.l6{grid-column-end:span 6}.l7{grid-column-end:span 7}
 .tijdbalk .leeg{padding:16px}
 .legenda{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.tb-voorbeeld{display:inline-block;width:26px;height:14px;border:2px dashed var(--blauw);border-radius:3px;margin-left:8px}
-.tb-voorbeeld.opgehaald{background:var(--navy);border:2px solid var(--navy)}
+.tb-voorbeeld{display:inline-block;width:26px;height:14px;border:2px dashed #1d7a46;border-radius:3px;margin-left:8px}
+.tb-voorbeeld.opgehaald{background:#1d7a46;border:2px solid #1d7a46}
+/* Alarm in de tijdbalk: geel = huurder te vroeg/te laat, rood = mogelijke diefstal; afgehandeld = lichter */
+.tb-blok.tb-alarm,.tb-voorbeeld.a-geel,.tb-voorbeeld.a-rood{border-style:solid;z-index:2}
+.tb-blok.a-geel,.tb-voorbeeld.a-geel{background:#f6c343;border-color:#c98a1c;color:#3d2a00}
+.tb-blok.a-rood,.tb-voorbeeld.a-rood{background:#b3261e;border-color:#b3261e;color:#fff}
+.tb-blok.a-rood:hover,.tb-blok.a-rood:focus{color:#fff}
+.tb-blok.tb-alarm.afgehandeld,.tb-voorbeeld.afgehandeld{opacity:.55;border-style:dashed}
 
 /* ---------- tabellen ---------- */
 .week-tabel{min-width:640px}

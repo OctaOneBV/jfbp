@@ -15,6 +15,7 @@ for ($i = 0; $i < 7; $i++) {
 $filter = fietsfilter();
 $maatFilter = $filter['maat'];
 $alleenVerhuurd = !empty($_GET['verhuurd']);
+$alleenAlarm = !empty($_GET['alarm']);
 $locNaam = array_column(locaties(), 'naam', 'id');
 
 $st = db()->prepare(
@@ -30,9 +31,23 @@ foreach ($st as $r) {
     $perFiets[(int) $r['fiets_id']][] = $r;
 }
 
+// Alarmen in deze week: van het begin tot de laatste positie buiten de vestiging.
+// Geel = huurder te vroeg of te laat (huur vlak ervoor of erna), rood = mogelijke diefstal (geen huur in de buurt).
+$st = db()->prepare(
+    'SELECT a.id, a.fiets_id, a.begin, a.laatste_positie, a.status, a.max_afstand_m, a.notitie
+       FROM alarmen a WHERE DATE(a.begin) <= ? AND DATE(a.laatste_positie) >= ? ORDER BY a.begin'
+);
+$st->execute([$zondag->format('Y-m-d'), $maandag->format('Y-m-d')]);
+$alarmPerFiets = [];
+foreach ($st as $a) {
+    $a['duiding'] = alarm_duiding((int) $a['fiets_id'], substr($a['begin'], 0, 10));
+    $alarmPerFiets[(int) $a['fiets_id']][] = $a;
+}
+
 $fietsen = fietsen_op_dag($maandag->format('Y-m-d'));
 $fietsen = array_filter($fietsen, fn ($f) => fietsfilter_past($filter, $f)
-                                         && (!$alleenVerhuurd || isset($perFiets[(int) $f['id']])));
+                                         && (!$alleenVerhuurd || isset($perFiets[(int) $f['id']]))
+                                         && (!$alleenAlarm || isset($alarmPerFiets[(int) $f['id']])));
 
 // Vrije fietsen per locatie per dag (onder de tijdbalk).
 $vrij = [];
@@ -56,7 +71,7 @@ foreach ($dagen as $d) {
 function week_link(DateTimeImmutable $maandag, array $extra = []): string
 {
     global $filter;
-    $q = array_filter(['week' => $maandag->format('Y-m-d'), 'verhuurd' => $_GET['verhuurd'] ?? ''] + $filter + $extra);
+    $q = array_filter(['week' => $maandag->format('Y-m-d'), 'verhuurd' => $_GET['verhuurd'] ?? '', 'alarm' => $_GET['alarm'] ?? ''] + $filter + $extra);
     return '?' . http_build_query($q);
 }
 
@@ -75,6 +90,7 @@ beheer_kop('Tijdbalk', 'tijdbalk');
   <label>Ga naar datum <input type="date" name="week" value="<?= $maandag->format('Y-m-d') ?>"></label>
   <?php fietsfilter_velden($filter); ?>
   <label class="vinkje"><input type="checkbox" name="verhuurd" value="1" <?= $alleenVerhuurd ? 'checked' : '' ?>> Alleen verhuurde fietsen</label>
+  <label class="vinkje"><input type="checkbox" name="alarm" value="1" <?= $alleenAlarm ? 'checked' : '' ?>> Alleen fietsen met alarm</label>
   <button class="knop klein" type="submit">Toon</button>
 </form>
 
@@ -113,6 +129,25 @@ beheer_kop('Tijdbalk', 'tijdbalk');
               <span class="route"><?= e(kort($locNaam[$r['afhaal_locatie_id']])) ?> → <?= e(kort($locNaam[$r['terugbreng_locatie_id']])) ?></span>
             </a>
           <?php endforeach; ?>
+          <?php foreach ($alarmPerFiets[(int) $f['id']] ?? [] as $a):
+              $begin = new DateTimeImmutable(substr($a['begin'], 0, 10));
+              $eind = new DateTimeImmutable(substr($a['laatste_positie'], 0, 10));
+              $van = max($begin, $maandag);
+              $tot = min($eind, $zondag);
+              $start = (int) $maandag->diff($van)->days + 1;
+              $lengte = (int) $van->diff($tot)->days + 1;
+              $rood = $a['duiding']['soort'] === 'diefstal';
+              $klassen = 'tb-blok tb-alarm ' . ($rood ? 'a-rood' : 'a-geel') . ' s' . $start . ' l' . $lengte
+                  . ($begin < $maandag ? ' door-links' : '') . ($eind > $zondag ? ' door-rechts' : '')
+                  . ($a['status'] === 'afgehandeld' ? ' afgehandeld' : '');
+              $titel = $a['duiding']['label'] . ($a['status'] === 'afgehandeld' ? ' (afgehandeld)' : ' (open)') . "\n"
+                  . $a['duiding']['tekst'] . "\nVerplaatst sinds " . (new DateTimeImmutable($a['begin']))->format('d-m H:i')
+                  . ', max ' . afstand_tekst((int) $a['max_afstand_m']) . ($a['notitie'] ? "\nNotitie: " . $a['notitie'] : ''); ?>
+            <a class="<?= $klassen ?>" href="/beheer/fiets.php?id=<?= (int) $f['id'] ?>" title="<?= e($titel) ?>">
+              <span class="naam"><?= $rood ? 'Diefstal?' : ($a['duiding']['soort'] === 'te_vroeg' ? 'Te vroeg' : 'Te laat') ?></span>
+              <span class="route"><?= $a['status'] === 'afgehandeld' ? 'afgehandeld' : 'open' ?></span>
+            </a>
+          <?php endforeach; ?>
         </div>
       </div>
     <?php endforeach; ?>
@@ -121,7 +156,10 @@ beheer_kop('Tijdbalk', 'tijdbalk');
 </div>
 <p class="legenda klein"><?= count($fietsen) ?> fietsen getoond.
   <span class="tb-voorbeeld"></span> gereserveerd
-  <span class="tb-voorbeeld opgehaald"></span> opgehaald (barcode gescand)
+  <span class="tb-voorbeeld opgehaald"></span> verhuurd en opgehaald
+  <span class="tb-voorbeeld a-geel"></span> buiten de huurperiode verplaatst: huurder te vroeg of te laat
+  <span class="tb-voorbeeld a-rood"></span> mogelijke diefstal (geen huur ervoor of erna)
+  <span class="tb-voorbeeld a-geel afgehandeld"></span> afgehandeld
   · Locatie onder het fietsnummer = waar de fiets op maandag staat of vertrekt. Klik op een blok voor de details.
 </p>
 

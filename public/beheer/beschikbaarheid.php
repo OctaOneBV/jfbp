@@ -18,19 +18,29 @@ foreach ($fietsen as $f) {
     $loc = (int) $f['locatie_id'];
     if (!isset($perLocatie[$loc])) { continue; }
     if (!$f['actief'] && !$f['verhuur']) {
-        $perLocatie[$loc]['onderhoud'][] = $f['nummer'];
+        $perLocatie[$loc]['onderhoud'][] = $f;
     } elseif (!$f['verhuur']) {
         $perLocatie[$loc]['vrij'][$f['maat']]++;
         $perLocatie[$loc]['vrijeFietsen'][] = $f;
     }
 }
 // Verwacht ophalen en terugbrengen op deze dag.
-$st = db()->prepare('SELECT afhaal_locatie_id AS loc, COUNT(*) AS n FROM reserveringen WHERE afhaal_datum = ? GROUP BY afhaal_locatie_id');
-$st->execute([$dagS]);
-foreach ($st as $r) { if (isset($perLocatie[(int) $r['loc']])) { $perLocatie[(int) $r['loc']]['ophalen'] = (int) $r['n']; } }
-$st = db()->prepare('SELECT terugbreng_locatie_id AS loc, COUNT(*) AS n FROM reserveringen WHERE terugbreng_datum = ? GROUP BY terugbreng_locatie_id');
-$st->execute([$dagS]);
-foreach ($st as $r) { if (isset($perLocatie[(int) $r['loc']])) { $perLocatie[(int) $r['loc']]['terug'] = (int) $r['n']; } }
+// Verwacht ophalen en terugbrengen op deze dag, met de fietsen erbij.
+foreach (['ophalen' => 'afhaal', 'terug' => 'terugbreng'] as $soort => $kol) {
+    $st = db()->prepare("SELECT r.{$kol}_locatie_id AS loc, r.huurder_naam, f.id, f.nummer, f.maat
+                           FROM reserveringen r JOIN fietsen f ON f.id = r.fiets_id WHERE r.{$kol}_datum = ? ORDER BY f.nummer");
+    $st->execute([$dagS]);
+    foreach ($st as $r) {
+        if (isset($perLocatie[(int) $r['loc']])) { $perLocatie[(int) $r['loc']][$soort . 'Fietsen'][] = $r; }
+    }
+}
+foreach ($perLocatie as &$p) {
+    $p['ophalenFietsen'] ??= [];
+    $p['terugFietsen'] ??= [];
+    $p['ophalen'] = count($p['ophalenFietsen']);
+    $p['terug'] = count($p['terugFietsen']);
+}
+unset($p);
 
 $verhuurd = count(array_filter($fietsen, fn ($f) => $f['verhuur']));
 
@@ -85,17 +95,31 @@ beheer_kop('Beschikbaarheid', 'beschikbaarheid');
 <p class="klein">"Ophalen" en "Terugbrengen" zijn de reserveringen die op deze dag op die locatie beginnen of eindigen.
   Een fiets die vandaag wordt teruggebracht, is vanaf morgen weer beschikbaar.</p>
 
-<h2>Vrije fietsen per locatie</h2>
+<h2>Fietsen per locatie</h2>
+<p class="legenda klein"><span class="tel k-vrij">vrij</span> <span class="tel k-ophalen">ophalen</span>
+  <span class="tel k-terug">terugbrengen</span> <span class="tel k-onderhoud">in onderhoud</span> · klik op een fiets voor de details</p>
+<?php
+/** Rij gekleurde fietsnummers; $huurder = naam van de huurder in de tooltip. */
+function fietschips(array $lijst, string $soort): void
+{
+    foreach ($lijst as $f): ?><a class="chip k-<?= $soort ?>" href="/beheer/fiets.php?id=<?= (int) $f['id'] ?>" title="<?= e('Maat ' . $f['maat'] . (isset($f['huurder_naam']) ? ' · ' . $f['huurder_naam'] : '')) ?>"><?= e($f['nummer']) ?></a><?php endforeach;
+}
+?>
 <div class="grid">
   <?php foreach ($perLocatie as $p): ?>
     <div class="kaart">
       <h3><?= e($p['naam']) ?></h3>
+      <p class="chips-kop"><span class="tel k-vrij"><?= array_sum($p['vrij']) ?></span> vrij</p>
       <?php if ($p['vrijeFietsen']): ?>
-        <p class="chips"><?php foreach ($p['vrijeFietsen'] as $f): ?><span class="chip m-<?= e(strtolower($f['maat'])) ?>"><?= e($f['nummer']) ?></span><?php endforeach; ?></p>
+        <p class="chips"><?php fietschips($p['vrijeFietsen'], 'vrij'); ?></p>
       <?php else: ?>
-        <p>Geen vrije fietsen.</p>
+        <p class="klein">Geen vrije fietsen.</p>
       <?php endif; ?>
-      <?php if ($p['onderhoud']): ?><p class="klein">In onderhoud: <?= e(implode(', ', $p['onderhoud'])) ?></p><?php endif; ?>
+      <?php foreach (['ophalenFietsen' => ['ophalen', 'ophalen'], 'terugFietsen' => ['terug', 'terugbrengen'], 'onderhoud' => ['onderhoud', 'in onderhoud']] as $sleutel => [$soort, $label]):
+          if (!$p[$sleutel]) { continue; } ?>
+        <p class="chips-kop"><span class="tel k-<?= $soort ?>"><?= count($p[$sleutel]) ?></span> <?= $label ?></p>
+        <p class="chips"><?php fietschips($p[$sleutel], $soort); ?></p>
+      <?php endforeach; ?>
     </div>
   <?php endforeach; ?>
 </div>

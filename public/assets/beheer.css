@@ -279,3 +279,11 @@ th.k-vrij{box-shadow:inset 0 -4px 0 #f6c343}
 th.k-ophalen{box-shadow:inset 0 -4px 0 #1d7a46}
 th.k-terug{box-shadow:inset 0 -4px 0 #c25e00}
 th.k-onderhoud{box-shadow:inset 0 -4px 0 #b3261e}
+a.chip{text-decoration:none}
+.chip.k-vrij{background:#f6c343;border-color:#f6c343;color:#3d2a00}
+.chip.k-ophalen{background:#1d7a46;border-color:#1d7a46;color:#fff}
+.chip.k-terug{background:#c25e00;border-color:#c25e00;color:#fff}
+.chip.k-onderhoud{background:#b3261e;border-color:#b3261e;color:#fff}
+a.chip:hover,a.chip:focus{box-shadow:0 0 0 2px var(--navy);outline:none}
+.chips-kop{margin:8px 0 3px;font-size:12.5px;font-weight:600}
+.chips-kop .tel{min-width:22px;padding:0 6px;font-size:12px}

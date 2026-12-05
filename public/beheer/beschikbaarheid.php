@@ -63,11 +63,11 @@ beheer_kop('Beschikbaarheid', 'beschikbaarheid');
 
 <div class="tabel">
   <table>
-    <thead><tr><th>Locatie</th><?php foreach ($maten as $m): ?><th>Maat <?= e($m['maat']) ?></th><?php endforeach; ?><th class="k-vrij">Totaal vrij</th><th class="k-ophalen">Ophalen</th><th class="k-terug">Terugbrengen</th><th class="k-onderhoud">Onderhoud</th></tr></thead>
+    <thead><tr><th>Locatie</th><?php foreach ($maten as $m): ?><th>Maat <?= e($m['maat']) ?></th><?php endforeach; ?><th class="k-vrij">Totaal vrij</th><th class="k-ophalen">Ophalen</th><th class="k-terug">Terugbrengen</th><th class="k-onderhoud">Reparatie</th></tr></thead>
     <tbody>
     <?php $totaal = array_fill_keys(array_column($maten, 'maat'), 0);
     $som = ['ophalen' => 0, 'terug' => 0, 'onderhoud' => 0];
-    // Getal als gekleurd label (0 blijft neutraal): geel = vrij, groen = ophalen, oranje = terugbrengen, rood = onderhoud.
+    // Getal als gekleurd label (0 blijft neutraal): groen = vrij, blauw = ophalen (vol) en terugbrengen (omlijnd), oranje = reparatie.
     $tel = fn (int $n, string $soort) => $n ? '<span class="tel k-' . $soort . '">' . $n . '</span>' : '<span class="tel nul">0</span>';
     foreach ($perLocatie as $p):
         foreach ($p['vrij'] as $maat => $n) { $totaal[$maat] += $n; }
@@ -91,13 +91,13 @@ beheer_kop('Beschikbaarheid', 'beschikbaarheid');
   </table>
 </div>
 <p class="legenda klein"><span class="tel k-vrij">vrij</span> <span class="tel k-ophalen">ophalen</span>
-  <span class="tel k-terug">terugbrengen</span> <span class="tel k-onderhoud">in onderhoud</span></p>
+  <span class="tel k-terug">terugbrengen</span> <span class="tel k-onderhoud">in reparatie</span></p>
 <p class="klein">"Ophalen" en "Terugbrengen" zijn de reserveringen die op deze dag op die locatie beginnen of eindigen.
   Een fiets die vandaag wordt teruggebracht, is vanaf morgen weer beschikbaar.</p>
 
 <h2>Fietsen per locatie</h2>
 <p class="legenda klein"><span class="tel k-vrij">vrij</span> <span class="tel k-ophalen">ophalen</span>
-  <span class="tel k-terug">terugbrengen</span> <span class="tel k-onderhoud">in onderhoud</span> · klik op een fiets voor de details</p>
+  <span class="tel k-terug">terugbrengen</span> <span class="tel k-onderhoud">in reparatie</span> · klik op een fiets voor de details</p>
 <?php
 /** Rij gekleurde fietsnummers; $huurder = naam van de huurder in de tooltip. */
 function fietschips(array $lijst, string $soort): void
@@ -115,7 +115,7 @@ function fietschips(array $lijst, string $soort): void
       <?php else: ?>
         <p class="klein">Geen vrije fietsen.</p>
       <?php endif; ?>
-      <?php foreach (['ophalenFietsen' => ['ophalen', 'ophalen'], 'terugFietsen' => ['terug', 'terugbrengen'], 'onderhoud' => ['onderhoud', 'in onderhoud']] as $sleutel => [$soort, $label]):
+      <?php foreach (['ophalenFietsen' => ['ophalen', 'ophalen'], 'terugFietsen' => ['terug', 'terugbrengen'], 'onderhoud' => ['onderhoud', 'in reparatie']] as $sleutel => [$soort, $label]):
           if (!$p[$sleutel]) { continue; } ?>
         <p class="chips-kop"><span class="tel k-<?= $soort ?>"><?= count($p[$sleutel]) ?></span> <?= $label ?></p>
         <p class="chips"><?php fietschips($p[$sleutel], $soort); ?></p>

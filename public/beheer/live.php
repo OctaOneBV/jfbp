@@ -6,7 +6,8 @@ $beheerder = beheerder_vereist();
 // Live-overzicht op basis van de GPS-trackers, in twee niveaus:
 //   /beheer/live.php        alle vestigingen: waar is een alarm of storing?
 //   /beheer/live.php?v=ID   één vestiging: de fietsen, alarmen in rood; klik door naar /beheer/fiets.php
-// Kleuren: rood = alarm, groen = vrij, blauw = verhuurd, paars = transport, grijs = onderhoud / geen tracker.
+// Kleuren: groen = vrij, blauw = verhuurd, geel = huurder te vroeg/te laat, rood = mogelijke diefstal,
+// oranje = reparatie, paars = transport, grijs = geen tracker.
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_controleren();
@@ -20,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 const STATUS_LABEL = [
     'alarm' => 'Alarm', 'vrij' => 'Vrij', 'verhuurd' => 'Verhuurd', 'transport' => 'Transport',
-    'onderhoud' => 'Onderhoud', 'geen_tracker' => 'Geen tracker',
+    'onderhoud' => 'Reparatie', 'geen_tracker' => 'Geen tracker',
 ];
 // Volgorde in de lijst van een vestiging: wat aandacht vraagt bovenaan.
 const STATUS_VOLGORDE = ['alarm' => 0, 'geen_tracker' => 1, 'onderhoud' => 2, 'transport' => 3, 'vrij' => 4, 'verhuurd' => 5];
@@ -39,7 +40,7 @@ function kaartfiets(array $f): array
 {
     return [
         'id' => (int) $f['id'], 'nummer' => $f['nummer'], 'maat' => $f['maat'], 'lat' => (float) $f['pos_lat'], 'lon' => (float) $f['pos_lon'],
-        'status' => $f['status'], 'tekst' => $f['status_tekst'], 'gezien' => geleden($f['pos_tijd']),
+        'status' => $f['status'], 'kleur' => $f['alarm_kleur'], 'tekst' => $f['status_tekst'], 'gezien' => geleden($f['pos_tijd']),
         'batterij' => $f['pos_batterij'] !== null ? (int) $f['pos_batterij'] : null,
         'afstand' => $f['afstand'] !== null && !$f['verhuur'] ? afstand_tekst($f['afstand']) . ' van de vestiging' : null,
     ];
@@ -150,9 +151,9 @@ if ($v) {
         <h2 id="fietsen-kop" class="vh">Fietsen</h2>
         <div class="vl-tegels groot">
           <?php foreach ($lijst as $f): ?>
-            <a class="vl-tegel vl-<?= $f['status'] ?><?= $f['stil'] ? ' stil' : '' ?>" href="/beheer/fiets.php?id=<?= (int) $f['id'] ?>">
+            <a class="vl-tegel vl-<?= $f['status'] ?><?= $f['alarm_kleur'] === 'geel' ? ' geel' : '' ?><?= $f['stil'] ? ' stil' : '' ?>" href="/beheer/fiets.php?id=<?= (int) $f['id'] ?>">
               <strong><?= e($f['nummer']) ?></strong>
-              <span><?= e(STATUS_LABEL[$f['status']]) ?></span>
+              <span><?= e($f['status'] === 'alarm' ? ($f['alarm_kleur'] === 'rood' ? 'Diefstal?' : 'Te vroeg/laat') : STATUS_LABEL[$f['status']]) ?></span>
               <small><?php
                 if ($f['status'] === 'alarm' && $f['afstand'] !== null) { echo e(afstand_tekst($f['afstand'])) . ' weg'; }
                 elseif ($f['verhuur']) { echo 't/m ' . e(datum($f['verhuur']['terugbreng_datum'])); }
@@ -207,7 +208,7 @@ $afgehandeld = db()->query(
 
 $kaartData = [
     'modus' => 'overzicht',
-    'vestigingen' => array_values(array_map(fn ($l) => kaartvestiging($l, ['alarm' => $l['alarm'], 'stil' => $l['stil'], 'vrij' => $l['vrij'], 'totaal' => $l['totaal']]),
+    'vestigingen' => array_values(array_map(fn ($l) => kaartvestiging($l, ['alarm' => $l['alarm'], 'rood' => $l['alarm_rood'], 'stil' => $l['stil'], 'vrij' => $l['vrij'], 'totaal' => $l['totaal']]),
         array_filter($overzicht, fn ($l) => $l['lat'] !== null))),
     'fietsen' => array_values(array_map('kaartfiets', $alarmFietsen)),
 ];
@@ -241,18 +242,19 @@ beheer_kop('Live', 'live', 'live');
     <h2 id="vest-kop">Vestigingen <small>klik voor de fietsen</small></h2>
     <div class="vest-raster">
       <?php foreach ($overzicht as $l):
-          $klasse = $l['alarm'] ? 'v-alarm' : ($l['stil'] || $l['lat'] === null ? 'v-let-op' : 'v-ok'); ?>
+          $klasse = $l['alarm_rood'] ? 'v-alarm' : ($l['alarm'] ? 'v-geel' : ($l['stil'] || $l['lat'] === null ? 'v-let-op' : 'v-ok')); ?>
         <a class="vest-tegel <?= $klasse ?>" href="?v=<?= (int) $l['id'] ?>">
           <span class="vest-naam"><?= e($l['naam']) ?></span>
           <span class="vest-status"><?php
-            if ($l['alarm']) { echo $l['alarm'] . ' alarm'; }
+            if ($l['alarm']) { echo implode(', ', array_filter([$l['alarm_rood'] ? $l['alarm_rood'] . ' mogelijke diefstal' : '', $l['alarm_geel'] ? $l['alarm_geel'] . ' te vroeg/laat' : ''])); }
             elseif ($l['lat'] === null) { echo 'Niet bewaakt'; }
             elseif ($l['stil']) { echo $l['stil'] . ' zonder signaal'; }
             else { echo 'In orde'; } ?></span>
           <span class="vest-cijfers">
             <span title="Vrij"><span class="vl-stip s-vrij"></span><?= $l['vrij'] ?></span>
             <span title="Verhuurd"><span class="vl-stip s-verhuurd"></span><?= $l['verhuurd'] ?></span>
-            <?php if ($l['onderhoud'] + $l['geen_tracker']): ?><span title="Onderhoud of geen tracker"><span class="vl-stip s-grijs"></span><?= $l['onderhoud'] + $l['geen_tracker'] ?></span><?php endif; ?>
+            <?php if ($l['onderhoud']): ?><span title="Reparatie"><span class="vl-stip s-reparatie"></span><?= $l['onderhoud'] ?></span><?php endif; ?>
+            <?php if ($l['geen_tracker']): ?><span title="Geen tracker"><span class="vl-stip s-grijs"></span><?= $l['geen_tracker'] ?></span><?php endif; ?>
             <?php if ($l['transport']): ?><span title="Transport"><span class="vl-stip s-transport"></span><?= $l['transport'] ?></span><?php endif; ?>
             <?php if ($l['batterij']): ?><span title="Batterij bijna leeg">batt. <?= $l['batterij'] ?></span><?php endif; ?>
           </span>
@@ -263,7 +265,7 @@ beheer_kop('Live', 'live', 'live');
   <aside>
     <div id="vloot-kaart" class="vloot-kaart" data-tegels="<?= e($config['tegel_url']) ?>" role="img" aria-label="Kaart met alle vestigingen; rood = alarm"></div>
     <script type="application/json" id="vlootdata"><?= json_encode($kaartData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
-    <p class="klein">Klik op een vestiging op de kaart om in te zoomen. Rode stippen = fietsen met alarm. Kaart: OpenStreetMap.</p>
+    <p class="klein">Klik op een vestiging op de kaart om in te zoomen. Rood = mogelijke diefstal, geel = huurder te vroeg of te laat. Kaart: OpenStreetMap.</p>
   </aside>
 </div>
 

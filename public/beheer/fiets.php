@@ -118,7 +118,7 @@ $kaartData = [
     'vestigingen' => $loc && $loc['lat'] !== null ? [['id' => (int) $loc['id'], 'naam' => $loc['naam'], 'lat' => (float) $loc['lat'], 'lon' => (float) $loc['lon'], 'straal' => (int) $loc['straal_m']]] : [],
     'fietsen' => $f['pos_lat'] !== null ? [[
         'id' => $id, 'nummer' => $f['nummer'], 'lat' => (float) $f['pos_lat'], 'lon' => (float) $f['pos_lon'],
-        'status' => $f['status'], 'tekst' => $f['status_tekst'], 'gezien' => geleden($f['pos_tijd']),
+        'status' => $f['status'], 'kleur' => $f['alarm_kleur'], 'tekst' => $f['status_tekst'], 'gezien' => geleden($f['pos_tijd']),
     ]] : [],
     'spoor' => $spoor,
 ];
@@ -150,8 +150,8 @@ beheer_kop('Fiets ' . $f['nummer'], 'live', 'live');
   <span>Fiets <?= e($f['nummer']) ?></span>
 </nav>
 <div class="balk-kop">
-  <h1>Fiets <?= e($f['nummer']) ?> <span class="statuslabel vl-<?= e($f['status']) ?>"><span class="vl-stip"></span><?= e($f['status_tekst']) ?></span></h1>
-  <a class="knop klein secundair" href="/beheer/fietsen.php?q=<?= e(urlencode($f['nummer'])) ?>">Tracker, verplaatsen, onderhoud</a>
+  <h1>Fiets <?= e($f['nummer']) ?> <span class="statuslabel vl-<?= e($f['status']) ?><?= $f['alarm_kleur'] === 'geel' ? ' geel' : '' ?>"><span class="vl-stip"></span><?= e($f['status_tekst']) ?></span></h1>
+  <a class="knop klein secundair" href="/beheer/fietsen.php?q=<?= e(urlencode($f['nummer'])) ?>">Tracker, verplaatsen, reparatie</a>
 </div>
 
 <?php if ($alarm): $d = $alarm['duiding']; ?>

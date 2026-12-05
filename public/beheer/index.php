@@ -120,10 +120,10 @@ beheer_kop('Tijdbalk', 'tijdbalk');
     </div>
 
     <?php $n = 0; foreach ($fietsen as $f): $n++; ?>
-      <div class="tb-rij <?= $f['actief'] ? '' : 'onderhoud' ?><?= isset($alarmPerFiets[(int) $f['id']]) ? ' met-alarm' : '' ?><?= $n === $aantalAlarm && $n < count($fietsen) ? ' laatste-alarm' : '' ?>" role="row">
+      <div class="tb-rij <?= $f['actief'] ? '' : 'onderhoud' ?><?= isset($alarmPerFiets[(int) $f['id']]) ? ' met-alarm' . (alarm_rang($alarmPerFiets[(int) $f['id']]) % 2 ? ' alarm-geel' : '') : '' ?><?= $n === $aantalAlarm && $n < count($fietsen) ? ' laatste-alarm' : '' ?>" role="row">
         <div class="tb-fiets" role="rowheader">
           <strong><?= e($f['nummer']) ?></strong>
-          <small title="<?= e($locNaam[$f['locatie_id']] ?? '?') ?>"><?= e(kort($locNaam[$f['locatie_id']] ?? '?')) ?><?= $f['actief'] ? '' : ' · ond.' ?></small>
+          <small title="<?= e($locNaam[$f['locatie_id']] ?? '?') ?>"><?= e(kort($locNaam[$f['locatie_id']] ?? '?')) ?><?= $f['actief'] ? '' : ' · rep.' ?></small>
         </div>
         <div class="tb-dagen" role="cell">
           <?php foreach ($dagen as $d): ?><span class="tb-vak <?= $d == $vandaag ? 'vandaag' : '' ?> <?= (int) $d->format('N') >= 6 ? 'weekend' : '' ?>"></span><?php endforeach; ?>
@@ -169,11 +169,12 @@ beheer_kop('Tijdbalk', 'tijdbalk');
   </div>
 </div>
 <p class="legenda klein"><?= count($fietsen) ?> fietsen getoond<?= $aantalAlarm ? ', waarvan ' . $aantalAlarm . ' met een alarm deze week (bovenaan)' : '' ?>.
-  <span class="tb-voorbeeld"></span> gereserveerd
-  <span class="tb-voorbeeld opgehaald"></span> verhuurd en opgehaald
+  <span class="tb-voorbeeld"></span> gereserveerd (blauw gestippeld)
+  <span class="tb-voorbeeld opgehaald"></span> verhuurd en opgehaald (blauw)
   <span class="tb-voorbeeld a-geel"></span> buiten de huurperiode verplaatst: huurder te vroeg of te laat
   <span class="tb-voorbeeld a-rood"></span> mogelijke diefstal (geen huur ervoor of erna)
   <span class="tb-voorbeeld a-geel afgehandeld"></span> afgehandeld
+  <span class="tb-voorbeeld reparatie"></span> in reparatie (oranje gestreept)
   · Locatie onder het fietsnummer = waar de fiets op maandag staat of vertrekt. Klik op een blok voor de details.
 </p>
 

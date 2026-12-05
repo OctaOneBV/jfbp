@@ -27,10 +27,12 @@ document.addEventListener('DOMContentLoaded', function () {
   kaart.on('popupclose', function () { popupOpen = false; });
   kaart.once('click', function () { kaart.scrollWheelZoom.enable(); });
 
+  // groen = vrij, blauw = verhuurd, geel = huurder te vroeg/te laat, rood = mogelijke diefstal, oranje = reparatie
   var kleur = {
-    alarm: '#b3261e', vrij: '#1d7a46', verhuurd: '#0a7fb0', transport: '#6b4fa0',
-    onderhoud: '#767676', geen_tracker: '#767676', letop: '#b06a00'
+    alarm: '#b3261e', geel: '#f6c343', vrij: '#1d7a46', verhuurd: '#0a7fb0', transport: '#6b4fa0',
+    onderhoud: '#c25e00', geen_tracker: '#767676', letop: '#767676'
   };
+  function fietskleur(f) { return f.status === 'alarm' && f.kleur === 'geel' ? kleur.geel : (kleur[f.status] || '#767676'); }
 
   function el_(tag, cls, t) {
     var e = document.createElement(tag);
@@ -70,14 +72,14 @@ document.addEventListener('DOMContentLoaded', function () {
     doel.appendChild(r);
   }
   function popup(f) {
-    var k = kleur[f.status] || '#767676';
+    var k = fietskleur(f);
     var box = el_('div', 'fiets-popup');
     var kop = el_('div', 'popup-kop');
     kop.appendChild(fietsIcoon(k));
     var titel = el_('div');
     titel.appendChild(el_('strong', null, 'Fiets ' + f.nummer));
     var status = el_('div', 'popup-status', f.tekst);
-    status.style.color = k;
+    status.style.color = k === kleur.geel ? '#7a4a00' : k;
     titel.appendChild(status);
     kop.appendChild(titel);
     box.appendChild(kop);
@@ -100,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
     punten.push([v.lat, v.lon]);
     if (data.modus === 'overzicht') {
       // Eén stip per vestiging; rood bij alarm. Klikken = inzoomen op de vestiging.
-      var c = v.alarm ? kleur.alarm : (v.stil ? kleur.letop : kleur.vrij);
+      var c = v.rood ? kleur.alarm : (v.alarm ? kleur.geel : (v.stil ? kleur.letop : kleur.vrij));
       var m = L.circleMarker([v.lat, v.lon], {
         radius: v.alarm ? 13 : 10, color: '#ffffff', weight: 2, fillColor: c, fillOpacity: 0.95
       }).addTo(kaart);
@@ -125,7 +127,7 @@ document.addEventListener('DOMContentLoaded', function () {
   data.fietsen.forEach(function (f) {
     var m = L.circleMarker([f.lat, f.lon], {
       radius: f.status === 'alarm' ? 9 : 7, color: '#ffffff', weight: 2,
-      fillColor: kleur[f.status] || '#767676', fillOpacity: 1
+      fillColor: fietskleur(f), fillOpacity: 1
     }).addTo(kaart)
       .bindTooltip(tekst(f.nummer + ': ' + f.tekst), { permanent: data.modus === 'fiets' })
       .bindPopup(popup(f), { minWidth: 200, maxWidth: 260 });

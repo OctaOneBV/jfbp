@@ -4,11 +4,12 @@ require __DIR__ . '/../../src/bootstrap.php';
 $beheerder = beheerder_vereist();
 $locNaam = array_column(locaties(), 'naam', 'id');
 $filter = fietsfilter();
-// Status vandaag, in dezelfde kleuren als Beschikbaarheid: geel = vrij, groen = ophalen/verhuurd,
-// oranje = terugbrengen, rood = onderhoud.
+// Status vandaag, in de kleuren van het hele beheer: groen = vrij, blauw = verhuurd (ophalen/terugbrengen vandaag),
+// geel = huurder te vroeg/te laat, rood = mogelijke diefstal, oranje = reparatie.
 const FIETS_STATUS = [
+    'rood' => ['Mogelijke diefstal', 'rood'], 'geel' => ['Te vroeg / te laat', 'geel'],
     'vrij' => ['Vrij', 'vrij'], 'ophalen' => ['Ophalen vandaag', 'ophalen'], 'verhuurd' => ['Verhuurd', 'verhuurd'],
-    'terug' => ['Terugbrengen vandaag', 'terug'], 'onderhoud' => ['Onderhoud', 'onderhoud'],
+    'terug' => ['Terugbrengen vandaag', 'terug'], 'onderhoud' => ['Reparatie', 'onderhoud'],
 ];
 $statusFilter = isset(FIETS_STATUS[$_GET['status'] ?? '']) ? $_GET['status'] : '';
 $extra = $statusFilter ? ['status' => $statusFilter] : [];
@@ -64,10 +65,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $fietsenAlle = fietsen_op_dag($vandaag->format('Y-m-d'));
 $trackers = db()->query('SELECT id, tracker_id FROM fietsen')->fetchAll(PDO::FETCH_KEY_PAIR);
+// Open alarmen per fiets met hun kleur (geel/rood).
+$alarmKleur = [];
+foreach (open_alarmen() as $a) {
+    $alarmKleur[(int) $a['fiets_id']] = $a['duiding']['soort'] === 'diefstal' ? 'rood' : 'geel';
+}
 function fiets_status_vandaag(array $f): string
 {
+    global $alarmKleur;
     $v = $f['verhuur'];
     return match (true) {
+        isset($alarmKleur[(int) $f['id']]) => $alarmKleur[(int) $f['id']],
         !$v && !$f['actief'] => 'onderhoud',
         !$v => 'vrij',
         $v['terugbreng_datum'] === date('Y-m-d') => 'terug',
@@ -156,7 +164,7 @@ beheer_kop('Fietsen', 'fietsen');
         </td>
         <td>
           <form method="post" class="inline" action="<?= e(fietsfilter_query($filter, $extra)) ?>"><?= csrf_veld() ?><input type="hidden" name="fiets" value="<?= (int) $f['id'] ?>"><input type="hidden" name="actie" value="onderhoud">
-            <button class="link"><?= $f['actief'] ? 'Actief · naar onderhoud' : 'Onderhoud · activeren' ?></button>
+            <button class="link"><?= $f['actief'] ? 'Actief · naar reparatie' : 'In reparatie · activeren' ?></button>
           </form>
         </td>
       </tr>
@@ -165,7 +173,7 @@ beheer_kop('Fietsen', 'fietsen');
   </table>
   <?php if (!$fietsen): ?><p class="leeg">Geen fietsen voor deze selectie.</p><?php endif; ?>
 </div>
-<p class="klein">Een fiets in onderhoud wordt niet meer toegewezen aan nieuwe reserveringen; bestaande reserveringen blijven staan.
+<p class="klein">Een fiets in reparatie wordt niet meer toegewezen aan nieuwe reserveringen; bestaande reserveringen blijven staan.
   Verplaatsen kan alleen als de fiets op die dag niet verhuurd is en een latere reservering daarna nog klopt.</p>
 
 <div class="twee-kolommen">

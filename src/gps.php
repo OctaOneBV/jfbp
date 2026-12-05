@@ -171,14 +171,18 @@ function vloot(): array
         $loc = $locs[(int) $f['locatie_id']] ?? null;
         $f['afstand'] = ($loc && $loc['lat'] !== null && $f['pos_lat'] !== null)
             ? afstand_m((float) $loc['lat'], (float) $loc['lon'], (float) $f['pos_lat'], (float) $f['pos_lon']) : null;
+        // Kleur van een alarm: geel = huurder te vroeg of te laat, rood = mogelijke diefstal.
+        $f['alarm_kleur'] = null;
         if ($f['alarm']) {
-            [$f['status'], $f['status_tekst']] = ['alarm', 'Alarm: verplaatst'];
+            $duiding = alarm_duiding($id, substr($f['alarm']['begin'], 0, 10));
+            $f['alarm_kleur'] = $duiding['soort'] === 'diefstal' ? 'rood' : 'geel';
+            [$f['status'], $f['status_tekst']] = ['alarm', 'Alarm: ' . mb_strtolower($duiding['label'])];
         } elseif ($f['verhuur']) {
             [$f['status'], $f['status_tekst']] = isset($opgehaald[$id]) ? ['verhuurd', 'Verhuurd, onderweg'] : ['verhuurd', 'Verhuurd, nog niet opgehaald'];
         } elseif (isset($transport[$id])) {
             [$f['status'], $f['status_tekst']] = ['transport', 'Transport naar andere vestiging'];
         } elseif (!$f['actief']) {
-            [$f['status'], $f['status_tekst']] = ['onderhoud', 'In onderhoud'];
+            [$f['status'], $f['status_tekst']] = ['onderhoud', 'In reparatie'];
         } elseif ($f['tracker_id'] === null) {
             [$f['status'], $f['status_tekst']] = ['geen_tracker', 'Geen tracker gekoppeld'];
         } else {
@@ -281,7 +285,7 @@ function vestigingen_overzicht(array $vloot): array
 {
     $uit = [];
     foreach (locaties_gps() as $id => $l) {
-        $uit[$id] = $l + ['alarm' => 0, 'vrij' => 0, 'verhuurd' => 0, 'transport' => 0, 'onderhoud' => 0, 'geen_tracker' => 0,
+        $uit[$id] = $l + ['alarm' => 0, 'alarm_rood' => 0, 'alarm_geel' => 0, 'vrij' => 0, 'verhuurd' => 0, 'transport' => 0, 'onderhoud' => 0, 'geen_tracker' => 0,
                           'stil' => 0, 'batterij' => 0, 'totaal' => 0];
     }
     foreach ($vloot as $f) {
@@ -289,10 +293,11 @@ function vestigingen_overzicht(array $vloot): array
         if (!isset($uit[$id])) { continue; }
         $uit[$id][$f['status']]++;
         $uit[$id]['totaal']++;
+        if ($f['alarm_kleur']) { $uit[$id]['alarm_' . $f['alarm_kleur']]++; }
         if ($f['stil'] && !$f['verhuur']) { $uit[$id]['stil']++; }
         if ($f['pos_batterij'] !== null && $f['pos_batterij'] < BATTERIJ_LAAG) { $uit[$id]['batterij']++; }
     }
     // Alarm eerst, dan vestigingen met storingen, dan op naam.
-    uasort($uit, fn ($a, $b) => [$b['alarm'] > 0, $b['stil'] > 0, $a['naam']] <=> [$a['alarm'] > 0, $a['stil'] > 0, $b['naam']]);
+    uasort($uit, fn ($a, $b) => [$b['alarm_rood'] > 0, $b['alarm'] > 0, $b['stil'] > 0, $a['naam']] <=> [$a['alarm_rood'] > 0, $a['alarm'] > 0, $a['stil'] > 0, $b['naam']]);
     return $uit;
 }

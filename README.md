@@ -76,8 +76,8 @@ en geeft een alarm (rood + e-mail) als een niet-verhuurde fiets van zijn vestigi
   (marge `ALARM_MARGE_DAGEN` = 1 dag in `src/gps.php`): *Huurder te laat* (huur eindigde kort ervoor),
   *Huurder te vroeg* (huur begint kort erna) of *Mogelijke diefstal* (geen huur in de buurt). Met contactgegevens
   van die huurders, zodat je direct kunt bellen.
-- **Kleuren in Live:** rood = alarm, groen = vrij voor verhuur, blauw = verhuurd (onderweg of nog op te halen),
-  paars = transport, grijs = onderhoud of geen tracker. Gestreept = al langer dan `tracker_stil_minuten` geen positie.
+- **Kleuren in het hele beheer:** groen = vrij, blauw = verhuurd (ook ophalen/terugbrengen), geel = huurder te vroeg
+  of te laat, rood = mogelijke diefstal, oranje = in reparatie; paars = transport, grijs = geen tracker. Gestreept = al langer dan `tracker_stil_minuten` geen positie.
 - **Privacy:** tijdens de huurperiode is de positie van de fiets ook die van de huurder. Verhuurde fietsen staan daarom
   niet op de vestigingskaart; op de fietspagina alleen de huidige positie (een route alleen bij een alarm of als de fiets
   niet verhuurd is); posities worden na 90 dagen verwijderd. Laat de privacyverklaring (tekst staat klaar, met

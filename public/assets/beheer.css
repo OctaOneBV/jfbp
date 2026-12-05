@@ -1,3 +1,7 @@
+/* Statuskleuren in het hele beheer:
+   groen = vrij, blauw = verhuurd, geel = huurder te vroeg/te laat, rood = mogelijke diefstal, oranje = reparatie. */
+:root{--k-vrij:#1d7a46;--k-verhuurd:#0a7fb0;--k-geel:#f6c343;--k-geel-rand:#c98a1c;--k-geel-tekst:#3d2a00;
+  --k-rood:#b3261e;--k-reparatie:#c25e00;--k-grijs:#767676}
 /* ---------- beheerportaal (aanvulling op style.css) ---------- */
 .wrap.breed{max-width:1440px}
 .beheer-kop{background:var(--navy);box-shadow:none}
@@ -26,7 +30,8 @@
 .tijdbalk{min-width:820px}
 .tb-rij{display:grid;grid-template-columns:120px 1fr;border-bottom:1px solid var(--rand);min-height:46px}
 .tb-rij:last-child{border-bottom:0}
-.tb-rij.onderhoud{background:repeating-linear-gradient(135deg,transparent 0 8px,#f1f1f1 8px 10px)}
+.tb-rij.onderhoud{background:repeating-linear-gradient(135deg,transparent 0 8px,#fbe9da 8px 10px)}
+.tb-rij.onderhoud .tb-fiets{box-shadow:inset 4px 0 0 var(--k-reparatie)}
 .tb-kop{position:sticky;top:0;background:var(--navy);color:var(--wit);min-height:0;grid-template-columns:120px repeat(7,1fr)}
 .tb-kop>div{padding:8px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
 .tb-kop .tb-dag strong{font-size:15px}
@@ -40,9 +45,9 @@
 .tb-vak:nth-child(5){grid-column:5}.tb-vak:nth-child(6){grid-column:6}.tb-vak:nth-child(7){grid-column:7;border-right:0}
 .tb-vak.weekend{background:rgba(17,53,122,.035)}
 .tb-vak.vandaag{background:rgba(0,175,239,.10)}
-.tb-blok{grid-row:1;margin:5px 3px;padding:3px 8px;border-radius:4px;background:var(--wit);border:2px dashed #1d7a46;color:#14552f;
+.tb-blok{grid-row:1;margin:5px 3px;padding:3px 8px;border-radius:4px;background:var(--wit);border:2px dashed var(--k-verhuurd);color:#07597c;
   font-size:12px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;flex-direction:column;justify-content:center;z-index:1;text-decoration:none!important}
-.tb-blok.opgehaald{background:#1d7a46;border:2px solid #1d7a46;color:var(--wit)}
+.tb-blok.opgehaald{background:var(--k-verhuurd);border:2px solid var(--k-verhuurd);color:var(--wit)}
 .tb-blok:hover,.tb-blok:focus{box-shadow:0 0 0 2px var(--blauw);color:inherit}
 .tb-blok.opgehaald:hover{color:var(--wit)}
 .tb-blok .naam{font-weight:700;overflow:hidden;text-overflow:ellipsis}
@@ -53,12 +58,12 @@
 .l1{grid-column-end:span 1}.l2{grid-column-end:span 2}.l3{grid-column-end:span 3}.l4{grid-column-end:span 4}.l5{grid-column-end:span 5}.l6{grid-column-end:span 6}.l7{grid-column-end:span 7}
 .tijdbalk .leeg{padding:16px}
 .legenda{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.tb-voorbeeld{display:inline-block;width:26px;height:14px;border:2px dashed #1d7a46;border-radius:3px;margin-left:8px}
-.tb-voorbeeld.opgehaald{background:#1d7a46;border:2px solid #1d7a46}
+.tb-voorbeeld{display:inline-block;width:26px;height:14px;border:2px dashed var(--k-verhuurd);border-radius:3px;margin-left:8px}
+.tb-voorbeeld.opgehaald{background:var(--k-verhuurd);border:2px solid var(--k-verhuurd)}
 /* Alarm in de tijdbalk: geel = huurder te vroeg/te laat, rood = mogelijke diefstal; afgehandeld = lichter */
 .tb-blok.tb-alarm,.tb-voorbeeld.a-geel,.tb-voorbeeld.a-rood{border-style:solid;z-index:2}
-.tb-blok.a-geel,.tb-voorbeeld.a-geel{background:#f6c343;border-color:#c98a1c;color:#3d2a00}
-.tb-blok.a-rood,.tb-voorbeeld.a-rood{background:#b3261e;border-color:#b3261e;color:#fff}
+.tb-blok.a-geel,.tb-voorbeeld.a-geel{background:var(--k-geel);border-color:var(--k-geel-rand);color:var(--k-geel-tekst)}
+.tb-blok.a-rood,.tb-voorbeeld.a-rood{background:var(--k-rood);border-color:var(--k-rood);color:#fff}
 .tb-blok.a-rood:hover,.tb-blok.a-rood:focus{color:#fff}
 .tb-blok.tb-alarm.afgehandeld,.tb-voorbeeld.afgehandeld{opacity:.55;border-style:dashed}
 
@@ -196,11 +201,14 @@ body.beheer{font-size:14px;line-height:1.45}
 .vl-tegel small{font-size:10.5px!important;color:inherit!important;opacity:.9}
 .vl-tegel:hover,.vl-tegel:focus{border-color:var(--navy);outline:none}
 .vl-tegel.stil{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px)}
-.vl-alarm{--kl:#b3261e}
-.vl-vrij{--kl:#1d7a46}
-.vl-verhuurd{--kl:#0a7fb0}
+.vl-alarm{--kl:var(--k-rood)}
+.vl-alarm.geel{--kl:var(--k-geel)}
+.vl-tegel.vl-alarm.geel{color:var(--k-geel-tekst)!important}
+.vl-vrij{--kl:var(--k-vrij)}
+.vl-verhuurd{--kl:var(--k-verhuurd)}
 .vl-transport{--kl:#6b4fa0}
-.vl-onderhoud,.vl-geen_tracker{--kl:#767676}
+.vl-onderhoud{--kl:var(--k-reparatie)}
+.vl-geen_tracker{--kl:var(--k-grijs)}
 .vl-tegel.vl-alarm{animation:knipper 1.2s ease-in-out infinite alternate}
 @keyframes knipper{from{box-shadow:0 0 0 0 rgba(179,38,30,.6)}to{box-shadow:0 0 0 4px rgba(179,38,30,0)}}
 @media (prefers-reduced-motion:reduce){.vl-tegel.vl-alarm{animation:none}}
@@ -237,20 +245,22 @@ body.beheer{font-size:14px;line-height:1.45}
 .vest-status{font-size:12.5px;font-weight:600;color:var(--ok)}
 .vest-cijfers{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--grijs)}
 .vest-cijfers .vl-stip{width:9px;height:9px;margin-right:3px;vertical-align:-1px}
-.vest-tegel.v-alarm{border-left-color:#b3261e;background:var(--fout-bg)}
-.vest-tegel.v-alarm .vest-status{color:#b3261e}
-.vest-tegel.v-let-op{border-left-color:#b06a00}
-.vest-tegel.v-let-op .vest-status{color:#9a5b00}
-.s-vrij{--kl:#1d7a46}.s-verhuurd{--kl:#0a7fb0}.s-transport{--kl:#6b4fa0}.s-grijs{--kl:#767676}
+.vest-tegel.v-alarm{border-left-color:var(--k-rood);background:var(--fout-bg)}
+.vest-tegel.v-geel{border-left-color:var(--k-geel);background:#fff8e1}
+.vest-tegel.v-geel .vest-status{color:#7a4a00}
+.vest-tegel.v-alarm .vest-status{color:var(--k-rood)}
+.vest-tegel.v-let-op{border-left-color:var(--k-grijs);border-left-style:dashed}
+.vest-tegel.v-let-op .vest-status{color:#555}
+.s-vrij{--kl:var(--k-vrij)}.s-verhuurd{--kl:var(--k-verhuurd)}.s-transport{--kl:#6b4fa0}.s-grijs{--kl:var(--k-grijs)}.s-reparatie{--kl:var(--k-reparatie)}
 .vl-tellers.filters a{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--rand);border-radius:14px;
   text-decoration:none;color:var(--tekst)}
 .vl-tellers.filters a[aria-current]{border-color:var(--navy);background:var(--licht);font-weight:600}
 .vl-tegels.groot{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
 .duiding{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;white-space:nowrap}
-.d-diefstal{background:#b3261e;color:#fff}
-.d-te_laat,.d-te_vroeg{background:#fff1d6;color:#7a4a00;border:1px solid #e3b25c}
+.d-diefstal{background:var(--k-rood);color:#fff}
+.d-te_laat,.d-te_vroeg{background:var(--k-geel);color:var(--k-geel-tekst)}
 .alarmkader{border:2px solid #b3261e;background:var(--fout-bg);border-radius:8px;padding:12px 16px;margin:0 0 16px}
-.alarmkader.d-te_laat,.alarmkader.d-te_vroeg{border-color:#c98a1c;background:#fff8e8;color:var(--tekst)}
+.alarmkader.d-te_laat,.alarmkader.d-te_vroeg{border-color:var(--k-geel-rand);background:#fff8e1;color:var(--tekst)}
 .alarmkader.d-diefstal{color:var(--tekst)}
 .alarmkader h2{margin:0 0 6px;color:#b3261e}
 .alarmkader.d-te_laat h2,.alarmkader.d-te_vroeg h2{color:#7a4a00}
@@ -266,31 +276,39 @@ body.beheer{font-size:14px;line-height:1.45}
 tbody.groep th{background:var(--licht);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--grijs)}
 tbody.groep.nu td{background:#eef7fc}
 .fiets-indeling .vloot-kaart,.vestiging-indeling .vloot-kaart,.overzicht-indeling .vloot-kaart{height:440px}
-.tb-rij.met-alarm .tb-fiets{box-shadow:inset 4px 0 0 #b3261e}
+.tb-rij.met-alarm .tb-fiets{box-shadow:inset 4px 0 0 var(--k-rood)}
+.tb-rij.met-alarm.alarm-geel .tb-fiets{box-shadow:inset 4px 0 0 var(--k-geel)}
 .tb-rij.laatste-alarm{border-bottom:3px solid var(--navy)}
 /* Beschikbaarheid: geel = vrij, groen = ophalen, oranje = terugbrengen, rood = onderhoud */
 .tel{display:inline-block;min-width:28px;padding:1px 8px;border-radius:10px;font-weight:700;text-align:center;line-height:1.5}
 .tel.nul{color:#9aa3ad;font-weight:400}
-.tel.k-vrij{background:#f6c343;color:#3d2a00}
-.tel.k-ophalen{background:#1d7a46;color:#fff}
-.tel.k-terug{background:#c25e00;color:#fff}
-.tel.k-onderhoud{background:#b3261e;color:#fff}
-th.k-vrij{box-shadow:inset 0 -4px 0 #f6c343}
-th.k-ophalen{box-shadow:inset 0 -4px 0 #1d7a46}
-th.k-terug{box-shadow:inset 0 -4px 0 #c25e00}
-th.k-onderhoud{box-shadow:inset 0 -4px 0 #b3261e}
+.tel.k-vrij{background:var(--k-vrij);color:#fff}
+.tel.k-ophalen{background:var(--k-verhuurd);color:#fff}
+.tel.k-terug{background:#fff;color:#07597c;box-shadow:inset 0 0 0 2px var(--k-verhuurd)}
+.tel.k-onderhoud{background:var(--k-reparatie);color:#fff}
+.tel.k-geel{background:var(--k-geel);color:var(--k-geel-tekst)}
+.tel.k-rood{background:var(--k-rood);color:#fff}
+th.k-vrij{box-shadow:inset 0 -4px 0 var(--k-vrij)}
+th.k-ophalen{box-shadow:inset 0 -4px 0 var(--k-verhuurd)}
+th.k-terug{box-shadow:inset 0 -4px 0 var(--k-verhuurd)}
+th.k-onderhoud{box-shadow:inset 0 -4px 0 var(--k-reparatie)}
 a.chip{text-decoration:none}
-.chip.k-vrij{background:#f6c343;border-color:#f6c343;color:#3d2a00}
-.chip.k-ophalen{background:#1d7a46;border-color:#1d7a46;color:#fff}
-.chip.k-terug{background:#c25e00;border-color:#c25e00;color:#fff}
-.chip.k-onderhoud{background:#b3261e;border-color:#b3261e;color:#fff}
+.chip.k-vrij{background:var(--k-vrij);border-color:var(--k-vrij);color:#fff}
+.chip.k-ophalen{background:var(--k-verhuurd);border-color:var(--k-verhuurd);color:#fff}
+.chip.k-terug{background:#fff;border-color:var(--k-verhuurd);color:#07597c}
+.chip.k-onderhoud{background:var(--k-reparatie);border-color:var(--k-reparatie);color:#fff}
+.chip.k-geel{background:var(--k-geel);border-color:var(--k-geel-rand);color:var(--k-geel-tekst)}
+.chip.k-rood{background:var(--k-rood);border-color:var(--k-rood);color:#fff}
 a.chip:hover,a.chip:focus{box-shadow:0 0 0 2px var(--navy);outline:none}
 .chips-kop{margin:8px 0 3px;font-size:12.5px;font-weight:600}
 .chips-kop .tel{min-width:22px;padding:0 6px;font-size:12px}
 /* Fietsen: status vandaag in dezelfde kleuren; verhuurd = groen omlijnd */
-.tel.k-verhuurd{background:#fff;color:#1d7a46;box-shadow:inset 0 0 0 2px #1d7a46}
-tr.rij-vrij td:first-child{box-shadow:inset 4px 0 0 #f6c343}
-tr.rij-ophalen td:first-child,tr.rij-verhuurd td:first-child{box-shadow:inset 4px 0 0 #1d7a46}
-tr.rij-terug td:first-child{box-shadow:inset 4px 0 0 #c25e00}
-tr.rij-onderhoud td:first-child{box-shadow:inset 4px 0 0 #b3261e}
+.tel.k-verhuurd{background:var(--k-verhuurd);color:#fff}
+tr.rij-vrij td:first-child{box-shadow:inset 4px 0 0 var(--k-vrij)}
+tr.rij-ophalen td:first-child,tr.rij-verhuurd td:first-child,tr.rij-terug td:first-child{box-shadow:inset 4px 0 0 var(--k-verhuurd)}
+tr.rij-geel td:first-child{box-shadow:inset 4px 0 0 var(--k-geel)}
+tr.rij-rood td:first-child{box-shadow:inset 4px 0 0 var(--k-rood)}
+tr.rij-onderhoud td:first-child{box-shadow:inset 4px 0 0 var(--k-reparatie)}
 .vl-tellers.filters .tel{min-width:22px;padding:0 6px;font-size:12px}
+.tb-voorbeeld.reparatie{border:2px solid var(--k-reparatie);background:repeating-linear-gradient(135deg,#fff 0 3px,#fbe9da 3px 6px)}
+.statuslabel.geel{color:#7a4a00}

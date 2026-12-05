@@ -76,6 +76,7 @@ beheer_kop('Demodata', 'demodata');
     <input type="hidden" name="actie" value="opruimen">
     <label class="vinkje"><input type="checkbox" name="akkoord" value="1" required> Verwijder alle demovestigingen, -fietsen, -huurders, -reserveringen en -alarmen.</label>
     <p><button class="knop secundair" type="submit" <?= $aanwezig ? '' : 'disabled' ?>>Alles verwijderen</button></p>
+    <?php if (!$aanwezig): ?><p class="klein">Er staat nu geen demodata in de database, dus er is niets te verwijderen. Gebruik <strong>Demodata vullen</strong>.</p><?php endif; ?>
   </form>
 </div>
 <?php beheer_voet();

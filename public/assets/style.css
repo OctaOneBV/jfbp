@@ -198,3 +198,5 @@ body:has(.start) footer .kolommen{gap:14px;padding-bottom:12px}
 body:has(.start) footer h4{margin-bottom:4px}
 body:has(.start) footer li{margin-bottom:0}
 body:has(.start) footer .onderbalk{padding:8px 0}
+/* Uitgeschakelde knop: duidelijk niet klikbaar */
+.knop:disabled,.knop[disabled]{opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}

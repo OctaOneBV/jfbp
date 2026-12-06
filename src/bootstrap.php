@@ -59,6 +59,11 @@ date_default_timezone_set('Europe/Amsterdam');
 $tegelHost = parse_url($config['tegel_url'], PHP_URL_SCHEME) . '://' . parse_url($config['tegel_url'], PHP_URL_HOST);
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: $tegelHost; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Cross-Origin-Opener-Policy: same-origin');
+// De site gebruikt geen camera, microfoon, locatie of betalingen in de browser: zet ze uit.
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
 
 // ---------- sessie ----------
 $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
@@ -71,8 +76,26 @@ session_set_cookie_params([
     'samesite' => 'Lax',
 ]);
 ini_set('session.use_strict_mode', '1');
+if ($https) {
+    // Browsers alleen nog via https laten verbinden (1 jaar). Geen includeSubDomains: andere subdomeinen beheren we hier niet.
+    header('Strict-Transport-Security: max-age=31536000');
+}
+
+const SESSIE_INACTIEF_MINUTEN = 120; // na zo lang niets doen opnieuw inloggen
+const SESSIE_MAX_UREN = 12;          // en sowieso na zoveel uur
+
 if (!defined('JFBP_GEEN_SESSIE')) {
     session_start();
+    // Ingelogde sessies verlopen na een tijd niets doen en na een maximale duur (bijv. vergeten uit te loggen op een gedeelde pc).
+    $nu = time();
+    if (!empty($_SESSION['gebruiker_id'])
+        && ($nu - (int) ($_SESSION['laatst_actief'] ?? 0) > SESSIE_INACTIEF_MINUTEN * 60
+            || $nu - (int) ($_SESSION['ingelogd_op'] ?? 0) > SESSIE_MAX_UREN * 3600)) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        $_SESSION['flash'] = ['tekst' => 'Je sessie is verlopen. Log opnieuw in.', 'soort' => 'info'];
+    }
+    $_SESSION['laatst_actief'] = $nu;
 }
 
 // ---------- database ----------
@@ -139,12 +162,27 @@ function gebruiker(): ?array
     if ($g === false) {
         $g = null;
         if (!empty($_SESSION['gebruiker_id'])) {
-            $st = db()->prepare('SELECT id, naam, email, rol FROM gebruikers WHERE id = ?');
+            $st = db()->prepare('SELECT id, naam, email, rol, wachtwoord FROM gebruikers WHERE id = ?');
             $st->execute([$_SESSION['gebruiker_id']]);
             $g = $st->fetch() ?: null;
+            // Is het wachtwoord sinds het inloggen gewijzigd (bijv. via een resetlink)? Dan is deze sessie niet meer geldig.
+            if ($g && !hash_equals(sessie_vingerafdruk($g['wachtwoord']), (string) ($_SESSION['vingerafdruk'] ?? ''))) {
+                $g = null;
+            }
+            if (!$g) {
+                unset($_SESSION['gebruiker_id'], $_SESSION['vingerafdruk']);
+            } else {
+                unset($g['wachtwoord']);
+            }
         }
     }
     return $g;
+}
+
+/** Kort kenmerk van de wachtwoordhash, om sessies ongeldig te maken zodra het wachtwoord verandert. */
+function sessie_vingerafdruk(string $hash): string
+{
+    return hash('sha256', 'sessie|' . $hash);
 }
 
 function login_vereist(): array
@@ -211,12 +249,14 @@ function controleer_inlog(string $email, string $wachtwoord, ?string $vereisteRo
     }
     if ($wachtwoordGoed && ($vereisteRol === null || $g['rol'] === $vereisteRol)) {
         if (password_needs_rehash($g['wachtwoord'], PASSWORD_DEFAULT)) {
-            db()->prepare('UPDATE gebruikers SET wachtwoord = ? WHERE id = ?')
-                ->execute([password_hash($wachtwoord, PASSWORD_DEFAULT), $g['id']]);
+            $g['wachtwoord'] = password_hash($wachtwoord, PASSWORD_DEFAULT);
+            db()->prepare('UPDATE gebruikers SET wachtwoord = ? WHERE id = ?')->execute([$g['wachtwoord'], $g['id']]);
         }
         db()->prepare('DELETE FROM inlogpogingen WHERE ip = ?')->execute([$ip]);
         session_regenerate_id(true);
         $_SESSION['gebruiker_id'] = (int) $g['id'];
+        $_SESSION['vingerafdruk'] = sessie_vingerafdruk($g['wachtwoord']);
+        $_SESSION['ingelogd_op'] = time();
         return [$g, ''];
     }
     db()->prepare('INSERT INTO inlogpogingen (ip) VALUES (?)')->execute([$ip]);

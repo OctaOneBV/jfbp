@@ -122,6 +122,18 @@ Zet daarvoor in `config.local.php` op de server:
 Zonder `smtp_host` staat mail uit en meldt de pagina dat aanvragen per e-mail nog niet kan.
 Zorg dat het afzenderdomein SPF/DKIM heeft bij de provider, anders komt de mail in de spam.
 
+## Beveiliging
+
+- Alle databasequery's gebruiken prepared statements; alle uitvoer gaat door `e()`; elk formulier heeft een CSRF-token.
+- Headers (src/bootstrap.php): strikte Content-Security-Policy (geen inline scripts), HSTS (1 jaar, alleen via https),
+  X-Frame-Options, nosniff, Referrer-Policy, Cross-Origin-Opener-Policy en een Permissions-Policy die camera, microfoon,
+  locatie en betalingen in de browser uitzet.
+- Sessiecookie: Secure, HttpOnly, SameSite=Lax, strict mode. Na inloggen een nieuwe sessie-id.
+- Sessies verlopen na 2 uur niets doen of uiterlijk na 12 uur. Een gewijzigd wachtwoord (resetlink of `bin/wachtwoord.php`)
+  maakt alle bestaande sessies van dat account ongeldig.
+- Maximaal 10 mislukte inlogpogingen, resetaanvragen of registraties per IP-adres per 15 minuten.
+- Klanten zien alleen hun eigen reserveringen; het beheer vereist de rol beheerder.
+
 ## Installatie (server)
 
 1. Maak een lege MariaDB-database en -gebruiker aan, en voer `database/schema.sql` uit.

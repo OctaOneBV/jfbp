@@ -34,7 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $fouten['privacy'] = 'Ga akkoord met de privacyverklaring om verder te gaan.';
     }
 
+    // Tegen massaal aanmaken van nepaccounts: telt mee in dezelfde limiet als inlogpogingen per IP-adres.
+    $st = db()->prepare('SELECT COUNT(*) FROM inlogpogingen WHERE ip = ? AND tijd > NOW() - INTERVAL ? MINUTE');
+    $st->execute([client_ip(), BLOKKEER_MINUTEN]);
+    if (!$fouten && (int) $st->fetchColumn() >= MAX_POGINGEN) {
+        $fouten['email'] = 'Te veel pogingen vanaf dit adres. Probeer het over ' . BLOKKEER_MINUTEN . ' minuten opnieuw.';
+    }
     if (!$fouten) {
+        db()->prepare('INSERT INTO inlogpogingen (ip) VALUES (?)')->execute([client_ip()]);
         try {
             $st = db()->prepare('INSERT INTO gebruikers (naam, email, telefoon, wachtwoord) VALUES (?, ?, ?, ?)');
             $st->execute([

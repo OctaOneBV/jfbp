@@ -41,5 +41,5 @@ kop('Mijn reserveringen');
     </table>
   </div>
 <?php endif; ?>
-<p><a class="knop" href="/reserveren.php">Nieuwe reservering</a></p>
+<p><a class="knop" href="/reserveren.php">Nieuwe reservering</a> <a class="knop secundair" href="/gegevens.php">Mijn gegevens en wachtwoord</a></p>
 <?php voet();

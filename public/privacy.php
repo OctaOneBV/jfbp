@@ -12,7 +12,7 @@ kop('Privacyverklaring');
 
   <h2>Welke gegevens verwerken we</h2>
   <ul>
-    <li>Naam, e-mailadres en (optioneel) telefoonnummer, om je account en reserveringen te beheren.</li>
+    <li>Naam, e-mailadres en (optioneel) telefoonnummer en adres, om je account en reserveringen te beheren. Je kunt deze gegevens zelf bekijken en wijzigen via <a href="/gegevens.php">Mijn gegevens</a>.</li>
     <li>Je wachtwoord, uitsluitend versleuteld (gehasht) opgeslagen.</li>
     <li>Je reserveringen: naam van de huurder, fiets, afhaal- en terugbrengplaats en -datum.</li>
     <li>Scans van de barcode op een fiets: welke fiets, wanneer, door welk account, het resultaat (opgehaald of niet) en het IP-adres. Dit gebruiken we om vast te leggen wie welke fiets heeft opgehaald en om misbruik te kunnen onderzoeken. [Bewaartermijn scans invullen.]</li>

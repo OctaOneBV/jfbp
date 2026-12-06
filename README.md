@@ -133,6 +133,8 @@ Zorg dat het afzenderdomein SPF/DKIM heeft bij de provider, anders komt de mail 
   maakt alle bestaande sessies van dat account ongeldig.
 - Maximaal 10 mislukte inlogpogingen, resetaanvragen of registraties per IP-adres per 15 minuten.
 - Klanten zien alleen hun eigen reserveringen; het beheer vereist de rol beheerder.
+- Mijn gegevens (`/gegevens.php`): klanten wijzigen zelf naam, adres en telefoon. Een nieuw e-mailadres of wachtwoord
+  vraagt om het huidige wachtwoord; het oude adres krijgt daar een melding van, en andere apparaten worden uitgelogd.
 
 ## Installatie (server)
 

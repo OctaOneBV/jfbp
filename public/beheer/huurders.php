@@ -8,7 +8,7 @@ $locNaam = array_column(locaties(), 'naam', 'id');
 // ---------- detail van één reservering ----------
 if (isset($_GET['id'])) {
     $st = db()->prepare(
-        'SELECT r.*, f.nummer, f.maat, g.naam AS account_naam, g.email, g.telefoon
+        'SELECT r.*, f.nummer, f.maat, g.naam AS account_naam, g.email, g.telefoon' . (schema_versie() >= 4 ? ', g.adres, g.postcode, g.woonplaats' : '') . '
            FROM reserveringen r JOIN fietsen f ON f.id = r.fiets_id JOIN gebruikers g ON g.id = r.gebruiker_id
           WHERE r.id = ?'
     );
@@ -35,7 +35,7 @@ if (isset($_GET['id'])) {
     <h1>Reservering #<?= (int) $r['id'] ?></h1>
     <div class="grid samenvatting">
       <div class="kaart"><h3>Huurder</h3><p><?= e($r['huurder_naam']) ?></p></div>
-      <div class="kaart"><h3>Account</h3><p><?= e($r['account_naam']) ?><br><small><?= e($r['email']) ?><?= $r['telefoon'] ? '<br>' . e($r['telefoon']) : '' ?></small></p></div>
+      <div class="kaart"><h3>Account</h3><p><?= e($r['account_naam']) ?><br><small><?= e($r['email']) ?><?= $r['telefoon'] ? '<br>' . e($r['telefoon']) : '' ?><?php if (!empty($r['adres']) || !empty($r['woonplaats'])): ?><br><?= e($r['adres'] ?? '') ?><br><?= e(trim(($r['postcode'] ?? '') . ' ' . ($r['woonplaats'] ?? ''))) ?><?php endif; ?></small></p></div>
       <div class="kaart"><h3>Fiets</h3><p><strong><?= e($r['nummer']) ?></strong> <small>maat <?= e($r['maat']) ?></small></p></div>
       <div class="kaart"><h3>Afhalen</h3><p><?= e($locNaam[$r['afhaal_locatie_id']] ?? '?') ?>, <?= datum($r['afhaal_datum']) ?></p></div>
       <div class="kaart"><h3>Terugbrengen</h3><p><?= e($locNaam[$r['terugbreng_locatie_id']] ?? '?') ?>, <?= datum($r['terugbreng_datum']) ?></p></div>

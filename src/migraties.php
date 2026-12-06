@@ -69,6 +69,13 @@ const MIGRATIES = [
         'ALTER TABLE locaties ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
         'ALTER TABLE fietsen  ADD COLUMN IF NOT EXISTS demo TINYINT(1) NOT NULL DEFAULT 0',
     ],
+    4 => [
+        // Mijn gegevens: adres van de huurder (optioneel).
+        "ALTER TABLE gebruikers
+           ADD COLUMN IF NOT EXISTS adres      VARCHAR(150) NULL,
+           ADD COLUMN IF NOT EXISTS postcode   VARCHAR(10)  NULL,
+           ADD COLUMN IF NOT EXISTS woonplaats VARCHAR(80)  NULL",
+    ],
 ];
 
 /** Voert openstaande migraties uit. Fouten worden gelogd; de site blijft dan op de oude versie draaien. */

@@ -334,6 +334,7 @@ function kop(string $titel, string $extra = ''): void
       <?php if ($g): ?>
         <a href="/reserveren.php">Reserveren</a>
         <a href="/account.php">Mijn reserveringen</a>
+        <a href="/gegevens.php">Mijn gegevens</a>
         <a href="/scan.php">Fiets ophalen</a>
         <?php if ($g['rol'] === 'beheerder'): ?><a href="/beheer/">Beheer</a><?php endif; ?>
         <form method="post" action="/uitloggen.php" class="inline"><?= csrf_veld() ?><button class="link">Uitloggen</button></form>

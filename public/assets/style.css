@@ -200,3 +200,21 @@ body:has(.start) footer li{margin-bottom:0}
 body:has(.start) footer .onderbalk{padding:8px 0}
 /* Uitgeschakelde knop: duidelijk niet klikbaar */
 .knop:disabled,.knop[disabled]{opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}
+
+/* ---------- mijn gegevens ---------- */
+.mijn-gegevens{max-width:640px}
+.gegevens-lijst{display:grid;grid-template-columns:max-content 1fr;gap:10px 24px;margin:0 0 20px;padding:20px 24px;background:var(--licht);border-radius:6px;border-left:4px solid var(--blauw)}
+.gegevens-lijst dt{font-weight:600;color:var(--navy)}
+.gegevens-lijst dd{margin:0;overflow-wrap:anywhere}
+.gegevens-lijst .leeg{color:var(--grijs);font-style:italic}
+.uitklap{display:inline-block;vertical-align:top;margin:0 8px 12px 0}
+.uitklap[open]{display:block;margin-right:0;border:1px solid var(--rand);border-radius:6px;padding:16px 20px 6px;background:var(--wit)}
+.uitklap summary{list-style:none;cursor:pointer}
+.uitklap summary::-webkit-details-marker{display:none}
+.uitklap[open] summary{margin-bottom:14px}
+.velden{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.velden label{margin-bottom:12px;font-size:14px}
+.velden input{padding:8px 12px!important;margin-top:4px!important}
+.velden .breed{grid-column:1/-1}
+.velden .knoppen{margin:4px 0 10px;display:flex;gap:16px;align-items:center}
+@media (max-width:560px){.velden{grid-template-columns:1fr}.gegevens-lijst{grid-template-columns:1fr;gap:2px}.gegevens-lijst dd{margin-bottom:8px}}

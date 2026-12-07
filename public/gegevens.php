@@ -126,70 +126,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$adresRegel = trim((string) $g['adres']);
+$plaatsRegel = trim(((string) $g['postcode']) . ' ' . ((string) $g['woonplaats']));
+$openGegevens = $actie === 'gegevens' && $fouten;
+$openWachtwoord = $actie === 'wachtwoord' && $fouten;
+
 kop('Mijn gegevens');
 ?>
-<h1>Mijn gegevens</h1>
-<p class="lead">Bekijk en wijzig hier je gegevens. Account aangemaakt op <?= datum(substr((string) $g['aangemaakt_op'], 0, 10)) ?>.</p>
+<div class="mijn-gegevens">
+  <h1>Mijn gegevens</h1>
 
-<div class="twee-kolommen">
-  <form method="post" class="kaart" novalidate>
-    <?= csrf_veld() ?>
-    <input type="hidden" name="actie" value="gegevens">
-    <h2>Naam, adres en contact</h2>
-    <label>Naam
-      <input name="naam" value="<?= e($invoer['naam']) ?>" autocomplete="name" required maxlength="100">
-      <?= fout($fouten, 'naam') ?>
-    </label>
+  <dl class="gegevens-lijst">
+    <dt>Naam</dt><dd><?= e($g['naam']) ?></dd>
+    <dt>E-mailadres</dt><dd><?= e($g['email']) ?> <small>(inlognaam)</small></dd>
+    <dt>Telefoon</dt><dd><?= $g['telefoon'] ? e($g['telefoon']) : '<span class="leeg">niet ingevuld</span>' ?></dd>
     <?php if ($metAdres): ?>
-    <label>Straat en huisnummer <small>(optioneel)</small>
-      <input name="adres" value="<?= e($invoer['adres']) ?>" autocomplete="street-address" maxlength="150">
-      <?= fout($fouten, 'adres') ?>
-    </label>
-    <label>Postcode <small>(optioneel)</small>
-      <input name="postcode" value="<?= e($invoer['postcode']) ?>" autocomplete="postal-code" maxlength="10">
-      <?= fout($fouten, 'postcode') ?>
-    </label>
-    <label>Woonplaats <small>(optioneel)</small>
-      <input name="woonplaats" value="<?= e($invoer['woonplaats']) ?>" autocomplete="address-level2" maxlength="80">
-      <?= fout($fouten, 'woonplaats') ?>
-    </label>
+    <dt>Adres</dt><dd><?= $adresRegel || $plaatsRegel ? e($adresRegel) . ($adresRegel && $plaatsRegel ? '<br>' : '') . e($plaatsRegel) : '<span class="leeg">niet ingevuld</span>' ?></dd>
     <?php endif; ?>
-    <label>Telefoonnummer <small>(optioneel)</small>
-      <input type="tel" name="telefoon" value="<?= e($invoer['telefoon']) ?>" autocomplete="tel" maxlength="20">
-      <?= fout($fouten, 'telefoon') ?>
-    </label>
-    <label>E-mailadres <small>(hiermee log je in)</small>
-      <input type="email" name="email" value="<?= e($invoer['email']) ?>" autocomplete="email" required maxlength="190">
-      <?= fout($fouten, 'email') ?>
-    </label>
-    <label>Huidig wachtwoord <small>(alleen nodig als je je e-mailadres wijzigt)</small>
-      <input type="password" name="huidig" autocomplete="current-password">
-      <?= $actie === 'gegevens' ? fout($fouten, 'huidig') : '' ?>
-    </label>
-    <button class="knop" type="submit">Gegevens opslaan</button>
-  </form>
+    <dt>Klant sinds</dt><dd><?= datum(substr((string) $g['aangemaakt_op'], 0, 10)) ?></dd>
+  </dl>
 
-  <form method="post" class="kaart" novalidate>
-    <?= csrf_veld() ?>
-    <input type="hidden" name="actie" value="wachtwoord">
-    <h2>Wachtwoord wijzigen</h2>
-    <input type="email" name="email" value="<?= e($g['email']) ?>" autocomplete="username" hidden>
-    <label>Huidig wachtwoord
-      <input type="password" name="huidig" autocomplete="current-password" required>
-      <?= $actie === 'wachtwoord' ? fout($fouten, 'huidig') : '' ?>
-    </label>
-    <label>Nieuw wachtwoord <small>(minimaal 10 tekens)</small>
-      <input type="password" name="wachtwoord" autocomplete="new-password" required minlength="10">
-      <?= fout($fouten, 'wachtwoord') ?>
-    </label>
-    <label>Herhaal nieuw wachtwoord
-      <input type="password" name="wachtwoord2" autocomplete="new-password" required minlength="10">
-      <?= fout($fouten, 'wachtwoord2') ?>
-    </label>
-    <button class="knop" type="submit">Wachtwoord wijzigen</button>
-    <p class="klein">Na het wijzigen blijf je hier ingelogd. Op andere apparaten moet je opnieuw inloggen.
-      Wachtwoord vergeten? <a href="/wachtwoord-vergeten.php">Vraag een nieuw wachtwoord aan</a>.</p>
-  </form>
+  <details class="uitklap"<?= $openGegevens ? ' open' : '' ?>>
+    <summary class="knop klein">Gegevens wijzigen</summary>
+    <form method="post" class="velden" novalidate>
+      <?= csrf_veld() ?>
+      <input type="hidden" name="actie" value="gegevens">
+      <label class="breed">Naam
+        <input name="naam" value="<?= e($invoer['naam']) ?>" autocomplete="name" required maxlength="100">
+        <?= fout($fouten, 'naam') ?>
+      </label>
+      <?php if ($metAdres): ?>
+      <label class="breed">Straat en huisnummer <small>(optioneel)</small>
+        <input name="adres" value="<?= e($invoer['adres']) ?>" autocomplete="street-address" maxlength="150">
+        <?= fout($fouten, 'adres') ?>
+      </label>
+      <label>Postcode <small>(optioneel)</small>
+        <input name="postcode" value="<?= e($invoer['postcode']) ?>" autocomplete="postal-code" maxlength="10">
+        <?= fout($fouten, 'postcode') ?>
+      </label>
+      <label>Woonplaats <small>(optioneel)</small>
+        <input name="woonplaats" value="<?= e($invoer['woonplaats']) ?>" autocomplete="address-level2" maxlength="80">
+        <?= fout($fouten, 'woonplaats') ?>
+      </label>
+      <?php endif; ?>
+      <label>Telefoon <small>(optioneel)</small>
+        <input type="tel" name="telefoon" value="<?= e($invoer['telefoon']) ?>" autocomplete="tel" maxlength="20">
+        <?= fout($fouten, 'telefoon') ?>
+      </label>
+      <label>E-mailadres
+        <input type="email" name="email" value="<?= e($invoer['email']) ?>" autocomplete="email" required maxlength="190">
+        <?= fout($fouten, 'email') ?>
+      </label>
+      <label class="breed">Huidig wachtwoord <small>(alleen nodig bij een nieuw e-mailadres)</small>
+        <input type="password" name="huidig" autocomplete="current-password">
+        <?= $actie === 'gegevens' ? fout($fouten, 'huidig') : '' ?>
+      </label>
+      <p class="breed knoppen"><button class="knop" type="submit">Opslaan</button> <a href="/gegevens.php">Annuleren</a></p>
+    </form>
+  </details>
+
+  <details class="uitklap"<?= $openWachtwoord ? ' open' : '' ?>>
+    <summary class="knop klein secundair">Wachtwoord wijzigen</summary>
+    <form method="post" class="velden" novalidate>
+      <?= csrf_veld() ?>
+      <input type="hidden" name="actie" value="wachtwoord">
+      <input type="email" name="email" value="<?= e($g['email']) ?>" autocomplete="username" hidden>
+      <label class="breed">Huidig wachtwoord
+        <input type="password" name="huidig" autocomplete="current-password" required>
+        <?= $actie === 'wachtwoord' ? fout($fouten, 'huidig') : '' ?>
+      </label>
+      <label>Nieuw wachtwoord <small>(min. 10 tekens)</small>
+        <input type="password" name="wachtwoord" autocomplete="new-password" required minlength="10">
+        <?= fout($fouten, 'wachtwoord') ?>
+      </label>
+      <label>Herhaal nieuw wachtwoord
+        <input type="password" name="wachtwoord2" autocomplete="new-password" required minlength="10">
+        <?= fout($fouten, 'wachtwoord2') ?>
+      </label>
+      <p class="breed knoppen"><button class="knop" type="submit">Wachtwoord opslaan</button> <a href="/gegevens.php">Annuleren</a></p>
+      <p class="breed klein">Je blijft hier ingelogd; op andere apparaten moet je opnieuw inloggen.
+        Wachtwoord vergeten? <a href="/wachtwoord-vergeten.php">Vraag een nieuw wachtwoord aan</a>.</p>
+    </form>
+  </details>
+
+  <p class="klein"><a href="/account.php">‹ Naar mijn reserveringen</a></p>
 </div>
-<p><a href="/account.php">Naar mijn reserveringen</a></p>
 <?php voet();
